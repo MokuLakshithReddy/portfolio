@@ -17,54 +17,8 @@ export interface GitHubContributionData {
 
 export const githubContributionData: GitHubContributionData = {
   "totalContributions": 2302,
-  "lastSyncedAt": "2026-12-05T13:29:45.570Z",
+  "lastSyncedAt": "2026-12-06T13:42:31.484Z",
   "weeks": [
-    {
-      "contributionDays": [
-        {
-          "contributionCount": 0,
-          "date": "2025-11-30",
-          "color": "#ebedf0",
-          "weekday": 0
-        },
-        {
-          "contributionCount": 0,
-          "date": "2025-12-01",
-          "color": "#ebedf0",
-          "weekday": 1
-        },
-        {
-          "contributionCount": 0,
-          "date": "2025-12-02",
-          "color": "#ebedf0",
-          "weekday": 2
-        },
-        {
-          "contributionCount": 0,
-          "date": "2025-12-03",
-          "color": "#ebedf0",
-          "weekday": 3
-        },
-        {
-          "contributionCount": 0,
-          "date": "2025-12-04",
-          "color": "#ebedf0",
-          "weekday": 4
-        },
-        {
-          "contributionCount": 0,
-          "date": "2025-12-05",
-          "color": "#ebedf0",
-          "weekday": 5
-        },
-        {
-          "contributionCount": 0,
-          "date": "2025-12-06",
-          "color": "#ebedf0",
-          "weekday": 6
-        }
-      ]
-    },
     {
       "contributionDays": [
         {
@@ -2454,6 +2408,16 @@ export const githubContributionData: GitHubContributionData = {
           "date": "2026-12-05",
           "color": "#9be9a8",
           "weekday": 6
+        }
+      ]
+    },
+    {
+      "contributionDays": [
+        {
+          "contributionCount": 0,
+          "date": "2026-12-06",
+          "color": "#ebedf0",
+          "weekday": 0
         }
       ]
     }
