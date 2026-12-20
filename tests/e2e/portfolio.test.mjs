@@ -275,7 +275,8 @@ test('hero keeps its identity, project navigation and action links', async () =>
     assert.ok(await page.$('#home a[href="#projects"]'))
     assert.ok(await page.$('#home a[href="https://github.com/MokuLakshithReddy"]'))
     assert.ok(await page.$('#home [aria-label="Areas of focus"]'))
-    assert.ok(await page.$('#home img[src="/images/hero-orbit-globe.webp"]'))
+    assert.equal(await page.$('#home img[src="/images/hero-orbit-globe.webp"]'), null)
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#home canvas').length), 1)
   } finally {
     await page.close()
   }
@@ -418,6 +419,52 @@ test('showcase controls fit phones and desktop in both themes', async () => {
         assert.deepEqual(clipped, [], 'Controls outside ' + width + 'px viewport: ' + clipped)
       }
     }
+  } finally {
+    await page.close()
+  }
+})
+
+test('one globe renders, rotates and pauses across phone and desktop widths', async () => {
+  const page = await createPage()
+  try {
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    const globe = await page.waitForSelector('.hero-earth canvas')
+    const pixels = () => globe.evaluate(node => node.toDataURL())
+    await page.waitForSelector('[aria-label="Play globe rotation"]')
+    for (const width of [320, 390, 1440]) {
+      await page.setViewport({ width, height: 900 })
+      await globe.evaluate(node => node.scrollIntoView({ block: 'center' }))
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector('.hero-earth canvas')
+        return canvas.width === canvas.clientWidth &&
+          canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] === 255
+      })
+      const box = await globe.boundingBox()
+      assert.ok(box.x >= 0 && box.x + box.width <= width)
+      assert.ok(Math.abs(box.width / box.height - 640 / 440) < 0.02)
+      const before = await pixels()
+      await globe.focus()
+      await page.keyboard.press('ArrowRight')
+      assert.notEqual(await pixels(), before)
+      const turned = await pixels()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2, { steps: 4 })
+      await page.mouse.up()
+      assert.notEqual(await pixels(), turned)
+    }
+    await page.click('[aria-label="Play globe rotation"]')
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('.hero-earth canvas')
+      const frame = canvas.toDataURL()
+      return new Promise(resolve => setTimeout(() => resolve(frame !== canvas.toDataURL()), 180))
+    })
+    await page.click('[aria-label="Pause globe rotation"]')
+    await page.waitForSelector('[aria-label="Play globe rotation"]')
+    const paused = await pixels()
+    await new Promise(resolve => setTimeout(resolve, 150))
+    assert.equal(await pixels(), paused)
   } finally {
     await page.close()
   }
