@@ -20,6 +20,10 @@ await sharp(join(root, 'public', 'images', 'portfolio-social-card.svg'), { densi
   .png({ compressionLevel: 9, adaptiveFiltering: true })
   .toFile(join(imagesDirectory, 'portfolio-social-card.png'))
 
+await sharp(join(root, 'public', 'images', 'lr-studio.png'))
+  .webp({ quality: 88, effort: 5 })
+  .toFile(join(imagesDirectory, 'lr-studio.webp'))
+
 const indexPath = join(distDirectory, 'index.html')
 let template = readFileSync(indexPath, 'utf8')
 template = template

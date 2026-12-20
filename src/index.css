@@ -22,7 +22,7 @@
 html, body {
   margin: 0;
   padding: 0;
-  background-color: #F4ECE1;
+  background-color:var(--ground);
   color: #111111;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
@@ -50,13 +50,13 @@ html, body {
 }
 
 :where(a, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid #0755F5;
+  outline:2px solid var(--accent);
   outline-offset: 4px;
 }
 
 ::selection {
-  color: #FFFFFF;
-  background: #0755F5;
+  color:#10110e;
+  background:var(--lime);
 }
 
 /* Paper grain overlay */
@@ -97,6 +97,6 @@ html, body {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }

@@ -72,14 +72,14 @@ export const HomePage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#F5EFEB] text-[#111111] flex flex-col paper-texture font-sans antialiased">
+    <div className="portfolio-page font-sans antialiased">
       <Navbar
         activeSection={activeSection}
         onNavigate={handleNavigate}
       />
 
       <main className="flex-1">
-        <HeroSection onExploreClick={() => handleNavigate('projects')} onNavigate={handleNavigate} />
+        <HeroSection />
         <ProjectsSection />
         <About />
         <ExperienceSection />

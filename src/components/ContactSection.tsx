@@ -1,3 +1,4 @@
+import { portrait } from '../portrait'
 import React, { useState } from 'react'
 import { ScrollReveal } from './MotionSystem'
 import { Mail, Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
@@ -102,6 +103,7 @@ export const ContactSection: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
           <div className="md:col-span-2 space-y-6">
+            <div className="robot-crop" aria-hidden="true"><img loading="lazy" src={portrait} alt="" /></div>
             <div className="bg-[#FAF5EC] border border-[#222222]/80 rounded-[18px] p-6 shadow-sm">
               <h3 className="font-sans font-bold text-[18px] text-[#111111] mb-4">
                 Direct Channels
