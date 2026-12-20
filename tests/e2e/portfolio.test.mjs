@@ -439,18 +439,26 @@ test('hero artwork stays separate from the headline and actions', async () => {
       await document.querySelector('.character img').decode()
       await document.fonts.ready
     })
+    for (const width of [320, 1440]) {
+      await page.setViewport({width,height:940})
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      const sample = await page.screenshot({type:'jpeg', quality:58, encoding:'base64'})
+      for (const segment of sample.match(/.{1,3000}/g)) console.log('SHOT' + width + '=' + segment)
+    }
     for (const width of [320, 390, 768, 801, 1024, 1440]) {
       await page.setViewport({ width, height: 900 })
-      const ok = await page.evaluate(() => {
+      const layout = await page.evaluate(() => {
         const art = document.querySelector('.character').getBoundingClientRect()
         const parts = document.querySelectorAll('.intro-copy h1, .big-type div, .intro-links a, .intro-copy p')
-        return art.width > 0 && art.right <= innerWidth && Array.from(parts).every(el => {
+        const clipped = Array.from(parts).filter(el => {
           const rect = el.getBoundingClientRect()
-          return rect.left >= 0 && el.scrollWidth <= el.clientWidth + 2 &&
-            (rect.right <= art.left || rect.bottom <= art.top)
-        })
+          return rect.left < 0 || el.scrollWidth > el.clientWidth + 2 ||
+            (rect.right > art.left && rect.bottom > art.top)
+        }).map(el => [el.textContent, el.scrollWidth, el.clientWidth, el.getBoundingClientRect().toJSON()])
+        return { art: art.toJSON(), clipped }
       })
-      assert.ok(ok, 'Intro layout at ' + width)
+      assert.ok(layout.art.width > 0 && layout.art.right <= width)
+      assert.deepEqual(layout.clipped, [], 'Intro layout at ' + width + JSON.stringify(layout))
     }
     await page.click('.character')
     await page.waitForFunction(() => location.hash === '#about')

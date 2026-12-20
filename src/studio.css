@@ -65,10 +65,10 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
 #mobile-navigation a:hover,#mobile-navigation a[aria-current] { color:var(--accent); padding-left:8px }
 #mobile-navigation svg { color:var(--accent) }
 .intro-stage { display:grid; grid-template-columns:minmax(0,52fr) minmax(0,46fr); gap:2%; align-items:center; padding:clamp(22px,3.5vh,64px) 0 }
-.intro-copy { container-type:inline-size }
+.intro-copy { container-type:inline-size; min-width:0 }
 .intro-copy h1 { font-size:clamp(21px,5.3cqw,42px); font-weight:800; line-height:1.07; letter-spacing:-.05em }
 .intro-copy h1+p { color:var(--muted); font-size:clamp(16px,3.7cqw,27px); letter-spacing:-.035em; margin-top:4px }
-.big-type { margin:5.5cqw 0; font-size:15.35cqw; font-weight:900; line-height:.92; letter-spacing:-.069em; text-transform:uppercase }
+.big-type { margin:5.5cqw 0; font-size:15cqw; font-weight:900; line-height:.92; letter-spacing:-.069em; text-transform:uppercase }
 .big-type i { display:inline-block; font:normal .76em/1 Arial,sans-serif; vertical-align:.08em }
 .big-type+p { font-size:clamp(18px,4.25cqw,34px); font-weight:500; letter-spacing:-.04em; line-height:1.24; max-width:26em; text-wrap:balance }
 .intro-links { flex-wrap:wrap; gap:10px; margin-top:7cqw }
@@ -100,7 +100,7 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
 }
 @media(max-width:800px) {
   .studio-nav { padding:6px 0 }
-  .intro-stage { grid-template-columns:100%; gap:28px; padding-bottom:0 }
+  .intro-stage { grid-template-columns:minmax(0,1fr); gap:28px; padding-bottom:0 }
   .character { max-width:460px; margin:auto }
   .intro-stats { display:grid; grid-template-columns:1fr 1fr 1.25fr; align-items:start; text-align:center; gap:10px }
   .intro-stats a { flex-direction:column; font-size:14px }
@@ -114,6 +114,8 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
   .nav-tools a { display:none }
   .intro-links { gap:6px }
   .intro-links a { padding:12px; font-size:13px; gap:3px }
+  .intro-links { row-gap:5px }
+  .intro-links a:last-child { padding:10px 0 }
   .intro-stats a { font-size:12px }
 }
 .studio-section { width:min(1152px,90%); margin:auto; padding:76px 0; color:var(--ink); border-top:1px solid var(--line) }
@@ -257,7 +259,7 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
 .portfolio-page :is(#experience,#contact)>div { max-width:1152px }
 .portfolio-page :is(#skills,#blog,#achievements,#experience,#contact) p { font-family:var(--font-sans); line-height:1.6; font-size:16px }
 .portfolio-page :is(#skills,#blog,#achievements,#experience,#contact) [class*="rounded-[18px]"] { border-color:var(--line); border-radius:26px }
-.portfolio-page #skills .grid>div:hover,.portfolio-page #blog .grid>div:hover { border-color:var(--accent) }
+.portfolio-page #skills .grid>div:hover,.portfolio-page #blog .grid>article:hover { border-color:var(--accent) }
 .portfolio-page #contact h2 { font-size:clamp(46px,8vw,120px) }
 .portfolio-page #contact button[type=submit] { background:var(--lime); color:#151612 }
 .portfolio-page #contact button[type=submit] svg { color:inherit }
@@ -282,10 +284,14 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
   .portfolio-page .work-card:first-child .work-copy { padding:42px }
   .portfolio-page .work-card:first-child h3 { font-size:clamp(38px,3.4vw,54px) }
   .portfolio-page #blog .grid { grid-template-columns:1fr; gap:0 }
-  .portfolio-page #blog .grid>div { display:grid; grid-template-columns:3fr 1fr; align-items:center; gap:4%; border-radius:0; border-width:1px 0 0; background:transparent }
+  .portfolio-page #blog .grid>article { display:grid; grid-template-columns:3fr 1fr; align-items:center; gap:4%; border-radius:0; border-width:1px 0 0; background:transparent }
 }
 @media(max-width:767px) {
   .robot-crop { display:none }
   .portfolio-page main>section:not(#home) { padding-block:54px }
   .portfolio-page #contact .grid>div { min-width:0 }
 }
+
+#contact a { overflow-wrap:anywhere }
+#contact .grid>* { min-width:0 }
+#blog .grid>article>div:last-child { flex-wrap:wrap; gap:10px }
