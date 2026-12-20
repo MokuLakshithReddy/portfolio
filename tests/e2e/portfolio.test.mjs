@@ -276,7 +276,7 @@ test('hero keeps its identity, project navigation and action links', async () =>
     assert.ok(await page.$('#home a[href="https://github.com/MokuLakshithReddy"]'))
     assert.ok(await page.$('#home [aria-label="Areas of focus"]'))
     assert.equal(await page.$('#home img[src="/images/hero-orbit-globe.webp"]'), null)
-    assert.equal((await page.$('#home canvas')).length, 1)
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#home canvas').length), 1)
   } finally {
     await page.close()
   }

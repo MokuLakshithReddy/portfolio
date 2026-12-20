@@ -15,15 +15,10 @@ const distDirectory = resolve(root, 'dist')
 const imagesDirectory = join(distDirectory, 'images')
 
 mkdirSync(imagesDirectory, { recursive: true })
-await Promise.all([
-  sharp(join(root, 'public', 'images', 'hero-orbit-globe.png'))
-    .webp({ quality: 82, effort: 5, smartSubsample: true })
-    .toFile(join(imagesDirectory, 'hero-orbit-globe.webp')),
-  sharp(join(root, 'public', 'images', 'portfolio-social-card.svg'), { density: 144 })
-    .resize(1200, 630, { fit: 'cover' })
-    .png({ compressionLevel: 9, adaptiveFiltering: true })
-    .toFile(join(imagesDirectory, 'portfolio-social-card.png')),
-])
+await sharp(join(root, 'public', 'images', 'portfolio-social-card.svg'), { density: 144 })
+  .resize(1200, 630, { fit: 'cover' })
+  .png({ compressionLevel: 9, adaptiveFiltering: true })
+  .toFile(join(imagesDirectory, 'portfolio-social-card.png'))
 
 const indexPath = join(distDirectory, 'index.html')
 let template = readFileSync(indexPath, 'utf8')
