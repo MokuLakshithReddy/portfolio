@@ -397,3 +397,28 @@ test('theme persists, project previews respond and portfolio search stays local'
     await page.close()
   }
 })
+
+test('showcase controls fit phones and desktop in both themes', async () => {
+  const page = await createPage()
+  try {
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.work-card')
+    for (const width of [320, 390, 768, 1051, 1440]) {
+      await page.setViewport({ width, height: 900 })
+      for (let i = 0; i < 2; i++) {
+        await page.click('button[aria-label="Dark mode"]')
+        const clipped = await page.evaluate(() => {
+          const items = document.querySelectorAll('.studio-nav a, .nav-tools button, .work-actions a, .work-actions button, .filters button, .console-panel form, .editor button')
+          return Array.from(items).filter(item => {
+            const box = item.getBoundingClientRect()
+            return box.width && (box.left < -1 || box.right > window.innerWidth + 1)
+          }).map(item => item.textContent || item.getAttribute('aria-label'))
+        })
+        assert.deepEqual(clipped, [], 'Controls outside ' + width + 'px viewport: ' + clipped)
+      }
+    }
+  } finally {
+    await page.close()
+  }
+})

@@ -111,9 +111,10 @@ html[data-theme=dark] #home { background: radial-gradient(ellipse at 76% 42%,#14
 .stages strong { display:block; margin:12px 0 4px }
 .stages p { margin:0; font-size:14px }
 @media (min-width:950px) {
-  .work-card:first-child { grid-column:1/-1; display:grid; grid-template-columns:1.14fr 1fr }
-  .work-card:first-child h3 { font-size:36px }
-  .work-card:first-child .showcase { min-height:350px }
+  .work-card:is(:first-child,:last-child:nth-child(even)) { grid-column:1/-1; display:grid; grid-template-columns:1.14fr 1fr }
+  .work-card:last-child:nth-child(even) .showcase { order:1 }
+  .work-card:is(:first-child,:last-child:nth-child(even)) h3 { font-size:36px }
+  .work-card:is(:first-child,:last-child:nth-child(even)) .showcase { min-height:350px }
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   .work-card:hover { transform:perspective(1200px) translateY(-4px) rotateX(1deg); box-shadow:0 16px 42px #09255718 }
@@ -197,4 +198,20 @@ html[data-theme=dark] #home { background: radial-gradient(ellipse at 76% 42%,#14
 [data-theme=dark] :is(.text-amber-800,.text-\[\#8F6500\],.text-\[\#B8860B\]) { color:#ffce72 }
 [data-theme=dark] .text-emerald-700 { color:#68d6b3 }
 [data-theme=dark] .hover\:bg-\[\#0755F5\]:hover { background:#0755f5; color:white }
-[data-theme=dark] [data-testid="github-contributions-card"] { color-scheme:normal }
+
+
+.merged-list summary { cursor:pointer; font-weight:650; color:var(--accent); margin-bottom:16px }
+#achievements .group:has(.merged-list) { border-top:4px solid var(--accent) }
+#achievements .group:has(.lucide-trophy) { border-top:4px solid #ffb600 }
+#achievements .group:has(.lucide-rocket) { border-top:4px solid #29997e }
+#achievements .group:has(.lucide-award) { border-top:4px solid #9375de }
+.orbit-pointer { display:none }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .orbit:hover .orbit-pointer { display:block; position:absolute; top:-6px; left:-6px; width:12px; height:12px; z-index:3; border-radius:50%; background:var(--accent); pointer-events:none; transition:scale .2s }
+  .orbit:has(a:hover) .orbit-pointer { scale:2.4; background:#3579ff44; border:1px solid var(--accent) }
+  .orbit-plane a:hover { outline:1px dashed var(--accent); background:#3579ff15 }
+}
+@media (max-width:360px) {
+  #home .grid.grid-cols-2 > div { flex-wrap:wrap }
+  .work-meta { font-size:11px }
+}

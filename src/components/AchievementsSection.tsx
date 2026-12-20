@@ -86,6 +86,8 @@ export const AchievementsSection: React.FC = () => {
               <p className="font-sans text-[14px] text-[#555555] leading-relaxed mb-4">
                 Merged fixes and features across established projects in banking, image processing, search, networking and developer tooling:
               </p>
+              <details className="merged-list">
+                <summary>Explore all seven pull requests</summary>
               <ul className="space-y-2 mb-6 font-mono-tech text-[11.5px] text-[#333333]">
                 <li className="bg-[#F2EBDE] p-2 rounded-[8px] border border-[#D5C9B7]/50"><a href="https://github.com/apache/fineract-consumer-facing/pull/149" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0755F5] hover:underline">Apache Fineract #149</a> — correlation IDs across frontend and backend</li>
                 <li className="bg-[#F2EBDE] p-2 rounded-[8px] border border-[#D5C9B7]/50"><a href="https://github.com/apache/fineract-consumer-facing/pull/155" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0755F5] hover:underline">Apache Fineract #155</a> — savings account application command API</li>
@@ -95,6 +97,7 @@ export const AchievementsSection: React.FC = () => {
                 <li className="bg-[#F2EBDE] p-2 rounded-[8px] border border-[#D5C9B7]/50"><a href="https://github.com/guardana/guardana/pull/332" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0755F5] hover:underline">Guardana #332</a> — shell-path handling when paths contain spaces</li>
                 <li className="bg-[#F2EBDE] p-2 rounded-[8px] border border-[#D5C9B7]/50"><a href="https://github.com/PedestrianDynamics/pyFDS-Evac/pull/934" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0755F5] hover:underline">PyFDS-Evac #934</a> — floating-point tolerance for interval cadence checks</li>
               </ul>
+              </details>
             </div>
             <div className="pt-4 border-t border-[#D5C9B7]/60">
               <div className="text-[12px] font-mono-tech text-[#666666] mb-2 flex items-center gap-1.5">

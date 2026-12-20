@@ -39,6 +39,9 @@ const commandItems: CommandItem[] = [
   { id: 'project-thinkmate', label: 'ThinkMate', description: 'AI thinking partner', group: 'Projects', keywords: 'ai reasoning thinking partner', icon: Sparkles, action: 'route', target: '/projects/thinkmate' },
   { id: 'project-cluely-copilot', label: 'Cluely Copilot', description: 'Multimodal desktop AI assistant', group: 'Projects', keywords: 'desktop ai assistant audio screen', icon: Command, action: 'route', target: '/projects/cluely-copilot' },
   { id: 'project-coding-orchestrator', label: 'Autonomous AI Coding Orchestrator', description: 'Planner, coding agent and verifier', group: 'Projects', keywords: 'agent coding automation orchestration', icon: FolderGit2, action: 'route', target: '/projects/autonomous-ai-coding-orchestrator' },
+  { id: 'project-local-agent', label: 'Local AI Execution Agent', description: 'Isolated execution and independent checks', group: 'Projects', keywords: 'agent python tests', icon: Command, action: 'route', target: '/projects/local-ai-execution-agent' },
+  { id: 'project-bluecarbon', label: 'BlueCarbon Registry', description: 'Coastal carbon monitoring', group: 'Projects', keywords: 'blue carbon registry mangroves', icon: FolderGit2, action: 'route', target: '/projects/bluecarbon-registry' },
+  { id: 'section-about', label: 'About Lakshith', description: 'Recruiter view and portfolio terminal', group: 'Navigate', keywords: 'about whoami recruiter terminal', icon: Sparkles, action: 'section', target: 'about' },
   { id: 'resume', label: 'Download my resume', description: 'Open the latest CV PDF', group: 'More', keywords: 'cv resume pdf download', icon: FileText, action: 'resume', target: '/Lakshith_Reddy_CV.pdf' },
   { id: 'github', label: 'GitHub profile', description: 'Explore repositories and contributions', group: 'More', keywords: 'github source code open source', icon: FolderGit2, action: 'external', target: 'https://github.com/MokuLakshithReddy' },
 ]

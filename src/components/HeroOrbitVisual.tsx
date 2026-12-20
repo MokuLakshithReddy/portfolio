@@ -1,17 +1,23 @@
 import React from 'react'
+import { useRef } from 'react'
 import { FourPointStar } from './DecorativeDoodles'
 
 export const HeroOrbitVisual: React.FC = () => {
+  const pointer = useRef<HTMLSpanElement>(null)
   return (
     <div onPointerMove={e => {
       if (!matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) return
       const bounds = e.currentTarget.getBoundingClientRect()
+      if (pointer.current) {
+        pointer.current.style.translate = (e.clientX - bounds.left) + 'px ' + (e.clientY - bounds.top) + 'px'
+      }
       e.currentTarget.style.setProperty('--rx', (0.5 - (e.clientY - bounds.top) / bounds.height) * 15 + 'deg')
       e.currentTarget.style.setProperty('--ry', ((e.clientX - bounds.left) / bounds.width - 0.5) * 18 + 'deg')
     }} onPointerLeave={e => {
       e.currentTarget.style.removeProperty('--rx')
       e.currentTarget.style.removeProperty('--ry')
     }} className="orbit relative w-full max-w-[560px] md:max-w-[600px] lg:max-w-[680px] aspect-[603/416] flex items-center justify-center select-none pointer-events-auto group">
+      <span ref={pointer} className="orbit-pointer" aria-hidden="true" />
       {/* 1. Ambient Electric Blue Glow in the background */}
       <div 
         className="absolute w-[60%] h-[60%] rounded-full bg-[#0755F5]/8 blur-[60px] pointer-events-none transform -translate-y-4"
@@ -44,31 +50,31 @@ export const HeroOrbitVisual: React.FC = () => {
         <span className="orbit-note" aria-hidden="true">Lakshith Reddy</span>
         <code className="orbit-code" aria-hidden="true">agent.run()</code>
         {/* 3. Interactive Floating Hotspot: Taped Handwritten Note (Top-Left) */}
-        <div
-          className="absolute left-[4%] top-[2%] w-[24%] h-[27%] cursor-default rounded-lg transition-transform duration-300 hover:-rotate-2 hover:scale-105"
+        <a href="#about"
+          className="absolute left-[4%] top-[2%] w-[24%] h-[27%] cursor-pointer rounded-lg transition-transform duration-300 hover:-rotate-2 hover:scale-105"
           title="Building Smarter Solutions with AI"
-          aria-label="Annotation: Building Smarter Solutions with AI"
+          aria-label="About Lakshith"
         />
 
         {/* 4. Interactive Floating Hotspot: Code Symbol Card (Top-Right) */}
-        <div
-          className="absolute left-[60%] top-[21%] w-[28%] h-[29%] cursor-default rounded-xl transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_16px_rgba(7,85,245,0.4)]"
+        <a href="#projects"
+          className="absolute left-[60%] top-[21%] w-[28%] h-[29%] cursor-pointer rounded-xl transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_16px_rgba(7,85,245,0.4)]"
           title="Clean, Scalable Software Engineering"
-          aria-label="Code symbol panel"
+          aria-label="Explore projects"
         />
 
         {/* 5. Interactive Floating Hotspot: Neural Network / Brain Card (Center-Right) */}
-        <div
-          className="absolute left-[42%] top-[38%] w-[35%] h-[41%] cursor-default rounded-xl transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_20px_rgba(7,85,245,0.5)]"
+        <a href="#skills"
+          className="absolute left-[42%] top-[38%] w-[35%] h-[41%] cursor-pointer rounded-xl transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_20px_rgba(7,85,245,0.5)]"
           title="Deep Learning & Neural Network Architectures"
-          aria-label="Neural Network Brain Architecture"
+          aria-label="Technical skills"
         />
 
         {/* 6. Interactive Floating Hotspot: Action Panel (Bottom-Right) */}
-        <div
-          className="absolute left-[63%] top-[62%] w-[32%] h-[29%] cursor-default rounded-xl transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_16px_rgba(7,85,245,0.35)]"
+        <a href="#blog"
+          className="absolute left-[63%] top-[62%] w-[32%] h-[29%] cursor-pointer rounded-xl transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_16px_rgba(7,85,245,0.35)]"
           title="Automate · Innovate · Scale"
-          aria-label="Core Principles: Automate, Innovate, Scale"
+          aria-label="Project deep dives"
         />
 
         {/* 7. Extra Dynamic Twinkle Stars with CSS animations */}
