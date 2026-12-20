@@ -1,3 +1,4 @@
+import { ThemeSwitch } from '../components/Navbar'
 import React, { useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { caseStudies } from '../data/caseStudies'
@@ -79,12 +80,13 @@ export const CaseStudyPage: React.FC = () => {
             <span>All Projects</span>
           </Link>
           <span className="text-[#888888]">/</span>
-          <span className="font-mono-tech text-[12.5px] text-[#555555] truncate max-w-[200px] sm:max-w-none">
+          <span className="font-mono-tech text-[12.5px] text-[#555555] truncate hidden md:inline max-w-[28vw]">
             Case Study {caseStudy.number} — {caseStudy.title}
           </span>
         </div>
 
         <div className="flex items-center gap-2 font-mono-tech text-[12px]">
+          <ThemeSwitch />
           <span className="hidden sm:inline text-[#777777]">
             {caseStudy.sourceVisibility === 'Public Repository' ? (
               <span className="text-emerald-700 font-semibold flex items-center gap-1">

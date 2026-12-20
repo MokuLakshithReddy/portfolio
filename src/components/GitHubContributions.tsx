@@ -498,10 +498,10 @@ export const GitHubContributions: React.FC = () => {
           <GitBranch className="w-4 h-4 text-[#58A6FF] shrink-0" />
           <div>
             <div className={`text-[13px] font-bold ${isDark ? 'text-white' : 'text-[#111111]'}`}>
-              4 Upstream PRs
+              7 Upstream PRs
             </div>
             <div className={`text-[10.5px] ${isDark ? 'text-[#8B949E]' : 'text-[#666666]'}`}>
-              Merged in Apache/OSS
+              Featured merged PRs
             </div>
           </div>
         </div>

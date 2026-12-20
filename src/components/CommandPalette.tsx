@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowUpRight,
   BriefcaseBusiness,
@@ -50,10 +50,11 @@ export function CommandPalette() {
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
   const triggerRef = useRef<HTMLButtonElement>(null)
 
   const filteredItems = useMemo(() => {
-    const normalized = query.trim().toLowerCase()
+    const normalized = query.trim().toLowerCase().replace(/^\$\s*/, '')
     if (!normalized) return commandItems
     return commandItems.filter((item) =>
       `${item.label} ${item.description} ${item.group} ${item.keywords}`.toLowerCase().includes(normalized),
@@ -70,8 +71,13 @@ export function CommandPalette() {
       }
     }
 
+    const show = () => setIsOpen(true)
+    window.addEventListener('portfolio-search', show)
     window.addEventListener('keydown', handleGlobalKeyDown)
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown)
+    return () => {
+      window.removeEventListener('portfolio-search', show)
+      window.removeEventListener('keydown', handleGlobalKeyDown)
+    }
   }, [])
 
   useEffect(() => {
@@ -88,7 +94,7 @@ export function CommandPalette() {
 
   const closePalette = () => {
     setIsOpen(false)
-    window.requestAnimationFrame(() => triggerRef.current?.focus())
+    window.requestAnimationFrame(() => (triggerRef.current ?? document.querySelector<HTMLButtonElement>('.nav-tools button'))?.focus({ preventScroll: true }))
   }
 
   const executeCommand = (item: CommandItem) => {
@@ -153,7 +159,7 @@ export function CommandPalette() {
 
   return (
     <>
-      <motion.button
+      {pathname !== '/' && <motion.button
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen(true)}
@@ -165,7 +171,7 @@ export function CommandPalette() {
         <Command className="h-3.5 w-3.5 text-[#0755F5]" />
         Explore
         <span className="rounded border border-[#D5C9B7] px-1.5 py-0.5 text-[9px] text-[#777777]">Alt K</span>
-      </motion.button>
+      </motion.button>}
 
       <AnimatePresence>
         {isOpen && (

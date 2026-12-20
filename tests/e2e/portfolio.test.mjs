@@ -372,3 +372,28 @@ test('contribution calendar supports keyboard navigation and accessible day labe
     await page.close()
   }
 })
+
+test('theme persists, project previews respond and portfolio search stays local', async () => {
+  const page = await createPage()
+  try {
+    await page.setViewport({ width: 390, height: 844 })
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.studio-nav')
+    await page.click('button[aria-label="Dark mode"]')
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('html[data-theme="dark"] .work-grid')
+    await page.click('button[aria-label="Dark mode"]')
+    await page.click('.secret-leak-detector button')
+    await page.waitForFunction(() => document.querySelector('.editor mark')?.textContent === 'process.env.TOKEN')
+    await page.click('.filters button:nth-child(3)')
+    await page.waitForFunction(() => document.querySelectorAll('.work-card').length === 2)
+    await page.click('.work-actions button')
+    await page.waitForSelector('.stages')
+    await page.type('#about input', 'scandium')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('output a[href="/projects/scandium-assistant"]')
+  } finally {
+    await page.close()
+  }
+})

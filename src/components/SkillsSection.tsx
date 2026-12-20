@@ -76,7 +76,7 @@ export const SkillsSection: React.FC = () => {
           <div>
             <div className="font-mono-tech text-[13px] text-[#0755F5] font-bold tracking-wider uppercase mb-2 flex items-center gap-2">
               <Sparkles className="w-4 h-4" />
-              <span>// 03. Technical Competencies</span>
+              <span>// 04. Technical Competencies</span>
             </div>
             <h2 className="font-anton text-[42px] md:text-[56px] text-[#111111] uppercase tracking-tight leading-none">
               Technical Skills

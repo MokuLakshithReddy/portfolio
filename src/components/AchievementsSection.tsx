@@ -12,14 +12,14 @@ export const AchievementsSection: React.FC = () => {
           <div>
             <div className="font-mono-tech text-[13px] text-[#0755F5] font-bold tracking-wider uppercase mb-2 flex items-center gap-2">
               <Award className="w-4 h-4" />
-              <span>// 02.5. Honors &amp; Milestones</span>
+              <span>// 03. Honors &amp; Milestones</span>
             </div>
             <h2 className="font-anton text-[42px] md:text-[56px] text-[#111111] uppercase tracking-tight leading-none">
               Achievements
             </h2>
           </div>
           <p className="font-mono-tech text-[14px] text-[#555555] max-w-md mt-4 md:mt-0">
-            Verifiable hackathon podium finishes, upstream open-source contributions, AI agent corpus indexing, production developer tooling, and GitHub activity.
+            A hackathon podium finish, a published extension and contributions to open-source software.
           </p>
         </div>
 

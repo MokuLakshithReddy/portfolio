@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./studio.css";
 
 @theme {
   --font-anton: 'Anton', sans-serif;

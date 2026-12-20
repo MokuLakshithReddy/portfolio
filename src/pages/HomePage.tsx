@@ -1,3 +1,4 @@
+import { About } from '../components/About'
 import React, { useState, useEffect } from 'react'
 import { Navbar } from '../components/Navbar'
 import { HeroSection } from '../components/HeroSection'
@@ -33,7 +34,7 @@ export const HomePage: React.FC = () => {
       }, 120)
     }
 
-    const sectionIds = ['home', 'projects', 'experience', 'achievements', 'skills', 'blog', 'contact']
+    const sectionIds = ['home', 'projects', 'about', 'experience', 'achievements', 'skills', 'blog', 'contact']
     const sections = sectionIds
       .map((id) => document.getElementById(id))
       .filter((element): element is HTMLElement => element !== null)
@@ -80,6 +81,7 @@ export const HomePage: React.FC = () => {
       <main className="flex-1">
         <HeroSection onExploreClick={() => handleNavigate('projects')} onNavigate={handleNavigate} />
         <ProjectsSection />
+        <About />
         <ExperienceSection />
         <AchievementsSection />
         <SkillsSection />
