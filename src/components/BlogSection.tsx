@@ -39,7 +39,7 @@ export const BlogSection: React.FC = () => {
           <div>
             <div className="font-mono-tech text-[13px] text-[#0755F5] font-bold tracking-wider uppercase mb-2 flex items-center gap-2">
               <FileText className="w-4 h-4" />
-              <span>// 04. Engineering Notes &amp; Project Deep Dives</span>
+              <span>// 05. Engineering Notes &amp; Project Deep Dives</span>
             </div>
             <h2 className="font-anton text-[42px] md:text-[56px] text-[#111111] uppercase tracking-tight leading-none">
               Project Deep Dives

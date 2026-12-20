@@ -90,7 +90,7 @@ export const ContactSection: React.FC = () => {
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 font-mono-tech text-[13px] text-[#0755F5] font-bold tracking-wider uppercase mb-2">
             <Mail className="w-4 h-4" />
-            <span>// 05. Get In Touch</span>
+            <span>// 06. Get In Touch</span>
           </div>
           <h2 className="font-anton text-[42px] md:text-[56px] text-[#111111] uppercase tracking-tight leading-none">
             Let&apos;s Build Together

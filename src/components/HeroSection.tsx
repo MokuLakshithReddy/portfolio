@@ -55,7 +55,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onExploreClick, onNavi
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-center pt-2 sm:pt-4">
           
           {/* Left Column: Identity & Typography */}
-          <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center max-w-[620px]">
+          <div className="hero-copy lg:col-span-6 xl:col-span-6 flex flex-col justify-center max-w-[620px]">
             {/* Eyebrow Badge */}
             <div className="mb-4 sm:mb-6">
               <HeroEyebrowPill />
@@ -73,16 +73,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onExploreClick, onNavi
 
             {/* Tagline */}
             <div className="mt-3 sm:mt-4 mb-2">
-              <div className="text-[clamp(26px,3.2vw,48px)] font-sans font-black text-[#0755F5] tracking-tight leading-[1.05]">
-                <div>Think disruptive.</div>
-                <div>Build relentlessly.</div>
+              <div className="text-[clamp(24px,2.65vw,42px)] font-sans font-black text-[#0755F5] tracking-tight leading-[1.05]">
+                <div>I build intelligent software</div>
+                <div>that solves real problems.</div>
               </div>
               <BlueTaglineUnderline />
             </div>
 
             {/* Supporting Description */}
             <p className="font-mono-tech text-[clamp(13.5px,1.05vw,16px)] text-[#333333] leading-[1.5] max-w-[500px] mb-4 sm:mb-5">
-              I build practical AI products — from RAG systems, agent workflows to developer tools and full-stack apps.
+              I’m an AI/ML student and open-source contributor building AI agents, developer tools and full-stack applications.
             </p>
 
             {/* Focus Tags */}
@@ -104,6 +104,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onExploreClick, onNavi
               <a
                 href="#projects"
                 onClick={handleExplore}
+                onPointerMove={event => {
+                  if (!matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) return
+                  const box = event.currentTarget.getBoundingClientRect()
+                  event.currentTarget.style.translate = (event.clientX - box.left - box.width / 2) * .09 + 'px ' + (event.clientY - box.top - box.height / 2) * .2 + 'px'
+                }}
+                onPointerLeave={event => { event.currentTarget.style.translate = '' }}
                 className="bg-[#0755F5] hover:bg-[#0043D6] text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold text-[14px] sm:text-[15px] flex items-center gap-2 shadow-md hover:shadow-lg transition-all duration-200 group cursor-pointer active:scale-[0.98]"
               >
                 <span>Explore My Work</span>
