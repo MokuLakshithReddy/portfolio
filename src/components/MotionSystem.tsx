@@ -47,7 +47,7 @@ export const ScrollProgress: React.FC = () => {
     <>
       <motion.div
         aria-hidden="true"
-        className="fixed left-0 top-0 z-[100] h-[3px] w-full origin-left bg-[#0755F5]"
+        className="fixed left-0 top-0 z-[100] h-[3px] w-full origin-left bg-[var(--accent)]"
         style={{ scaleX: scrollYProgress, transformOrigin: '0% 50%' }}
       />
 
@@ -64,7 +64,7 @@ export const ScrollProgress: React.FC = () => {
             transition={{ duration: 0.2, ease: 'easeOut' }}
             whileHover={{ y: -3 }}
             whileTap={{ scale: 0.94 }}
-            className="fixed bottom-5 right-5 z-[90] inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#111111]/20 bg-[#FAF5EC] text-[#0755F5] shadow-lg transition-colors hover:bg-[#0755F5] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5]"
+            className="fixed bottom-5 right-5 z-[90] inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#111111]/20 bg-[#FAF5EC] text-[#0755F5] shadow-lg transition-colors hover:bg-[var(--accent)] hover:text-[var(--ground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5]"
           >
             <ArrowUp className="h-5 w-5" />
           </motion.button>

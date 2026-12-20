@@ -4,11 +4,11 @@ import './index.css'
 import App from './App.tsx'
 
 try {
-  if (localStorage.getItem('lr-theme') === 'dark') {
+  if (localStorage.getItem('lr-theme') !== 'light') {
     document.documentElement.dataset.theme = 'dark'
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#10131b')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0e0f0d')
   }
-} catch { /* Storage is optional. */ }
+} catch { document.documentElement.dataset.theme = 'dark' }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

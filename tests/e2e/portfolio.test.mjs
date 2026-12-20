@@ -79,7 +79,7 @@ test('homepage renders its primary portfolio content', async () => {
       '#home h1',
       (element) => (element.textContent ?? '').replace(/\s+/g, '').toUpperCase(),
     )
-    assert.match(heading, /LAKSHITHREDDY/)
+    assert.match(heading, /LAKSHITHREDDY/i)
   } finally {
     await page.close()
   }
@@ -171,7 +171,7 @@ test('the contribution heatmap remains independently scrollable', async () => {
   }
 })
 
-test('navigation switches cleanly between compact and desktop layouts', async () => {
+test('navigation opens at compact and desktop widths', async () => {
   const page = await createPage()
   try {
     await page.setViewport({ width: 390, height: 844 })
@@ -182,12 +182,15 @@ test('navigation switches cleanly between compact and desktop layouts', async ()
 
     await page.setViewport({ width: 1440, height: 900 })
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.studio-nav')
+    await page.click('button[aria-controls="mobile-navigation"]')
+    await page.waitForSelector('#mobile-navigation')
     const projectLink = await page.$('nav a[href="#projects"]')
     assert.ok(projectLink)
     assert.ok(await projectLink.boundingBox())
     const desktopMenuButton = await page.$('button[aria-controls="mobile-navigation"]')
     assert.ok(desktopMenuButton)
-    assert.equal(await desktopMenuButton.boundingBox(), null)
+    assert.ok(await desktopMenuButton.boundingBox())
   } finally {
     await page.close()
   }
@@ -210,14 +213,14 @@ test('mobile navigation opens and closes through keyboard and pointer controls',
   }
 })
 
-test('brand monogram replaces the folder icon and links to the homepage', async () => {
+test('avatar wordmark displays the identity and links to the homepage', async () => {
   const page = await createPage()
   try {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
     const brand = await page.$('a[aria-label="Lakshith Reddy — go to homepage"]')
     assert.ok(brand)
     assert.equal(await brand.evaluate((element) => element.getAttribute('href')), '#home')
-    assert.equal(await page.$eval('[data-testid="brand-monogram"]', (element) => element.textContent?.trim()), 'LR')
+    assert.equal(await page.$eval('.wordmark', (element) => element.textContent?.trim()), 'lakshith.dev')
   } finally {
     await page.close()
   }
@@ -271,12 +274,12 @@ test('hero keeps its identity, project navigation and action links', async () =>
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('#home h1')
     const heading = await page.$eval('#home h1', element => (element.textContent ?? '').replace(/\s+/g, ''))
-    assert.match(heading, /LAKSHITHREDDY\./)
+    assert.match(heading, /LAKSHITHREDDY/i)
     assert.ok(await page.$('#home a[href="#projects"]'))
     assert.ok(await page.$('#home a[href="https://github.com/MokuLakshithReddy"]'))
     assert.ok(await page.$('#home [aria-label="Areas of focus"]'))
     assert.equal(await page.$('#home img[src="/images/hero-orbit-globe.webp"]'), null)
-    assert.equal(await page.evaluate(() => document.querySelectorAll('#home canvas').length), 1)
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#home canvas').length), 0)
   } finally {
     await page.close()
   }
@@ -381,9 +384,11 @@ test('theme persists, project previews respond and portfolio search stays local'
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.studio-nav')
+    const theme = await page.$eval('html', el => el.dataset.theme)
     await page.click('button[aria-label="Dark mode"]')
     await page.reload({ waitUntil: 'domcontentloaded' })
-    await page.waitForSelector('html[data-theme="dark"] .work-grid')
+    await page.waitForSelector('.work-grid')
+    assert.equal(await page.$eval('html', el => el.dataset.theme), theme === 'dark' ? 'light' : 'dark')
     await page.click('button[aria-label="Dark mode"]')
     await page.click('.secret-leak-detector button')
     await page.waitForFunction(() => document.querySelector('.editor mark')?.textContent === 'process.env.TOKEN')
@@ -424,47 +429,31 @@ test('showcase controls fit phones and desktop in both themes', async () => {
   }
 })
 
-test('one globe renders, rotates and pauses across phone and desktop widths', async () => {
+test('hero artwork stays separate from the headline and actions', async () => {
   const page = await createPage()
   try {
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
-    const globe = await page.waitForSelector('.hero-earth canvas')
-    const pixels = () => globe.evaluate(node => node.toDataURL())
-    await page.waitForSelector('[aria-label="Play globe rotation"]')
-    for (const width of [320, 390, 1440]) {
-      await page.setViewport({ width, height: 900 })
-      await globe.evaluate(node => node.scrollIntoView({ block: 'center' }))
-      await page.waitForFunction(() => {
-        const canvas = document.querySelector('.hero-earth canvas')
-        return canvas.width === canvas.clientWidth &&
-          canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] === 255
-      })
-      const box = await globe.boundingBox()
-      assert.ok(box.x >= 0 && box.x + box.width <= width)
-      assert.ok(Math.abs(box.width / box.height - 640 / 440) < 0.02)
-      const before = await pixels()
-      await globe.focus()
-      await page.keyboard.press('ArrowRight')
-      assert.notEqual(await pixels(), before)
-      const turned = await pixels()
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2, { steps: 4 })
-      await page.mouse.up()
-      assert.notEqual(await pixels(), turned)
-    }
-    await page.click('[aria-label="Play globe rotation"]')
-    await page.waitForFunction(() => {
-      const canvas = document.querySelector('.hero-earth canvas')
-      const frame = canvas.toDataURL()
-      return new Promise(resolve => setTimeout(() => resolve(frame !== canvas.toDataURL()), 180))
+    await page.waitForSelector('.character img')
+    await page.evaluate(async () => {
+      await document.querySelector('.character img').decode()
+      await document.fonts.ready
     })
-    await page.click('[aria-label="Pause globe rotation"]')
-    await page.waitForSelector('[aria-label="Play globe rotation"]')
-    const paused = await pixels()
-    await new Promise(resolve => setTimeout(resolve, 150))
-    assert.equal(await pixels(), paused)
+    for (const width of [320, 390, 768, 801, 1024, 1440]) {
+      await page.setViewport({ width, height: 900 })
+      const ok = await page.evaluate(() => {
+        const art = document.querySelector('.character').getBoundingClientRect()
+        const parts = document.querySelectorAll('.intro-copy h1, .big-type div, .intro-links a, .intro-copy p')
+        return art.width > 0 && art.right <= innerWidth && Array.from(parts).every(el => {
+          const rect = el.getBoundingClientRect()
+          return rect.left >= 0 && el.scrollWidth <= el.clientWidth + 2 &&
+            (rect.right <= art.left || rect.bottom <= art.top)
+        })
+      })
+      assert.ok(ok, 'Intro layout at ' + width)
+    }
+    await page.click('.character')
+    await page.waitForFunction(() => location.hash === '#about')
   } finally {
     await page.close()
   }
