@@ -540,16 +540,10 @@ test('wave keeps its wrist position and continues smoothly on repeated taps', as
       animation.pause()
       animation.currentTime = time
     }, ms)
-    async function sample(label) {
-      const jpeg = await button.screenshot({type:'jpeg',quality:84,encoding:'base64'})
-      for (const chunk of jpeg.match(/.{1,2000}/g)) console.log(label + '=' + chunk)
-    }
-    await sample('BEFORE')
     const initial = await pose()
     await button.tap()
     await seek(207)
     const right = await pose()
-    await sample('RIGHT')
     assert.ok(right.angle > 13)
     await button.tap()
     await seek(0)
@@ -557,7 +551,6 @@ test('wave keeps its wrist position and continues smoothly on repeated taps', as
     assert.ok(Math.abs(restart.angle - right.angle) < 0.1)
     await seek(442)
     const left = await pose()
-    await sample('LEFT')
     assert.ok(left.angle < -4)
     for (const frame of [right, restart, left]) {
       assert.equal(frame.body, initial.body)
