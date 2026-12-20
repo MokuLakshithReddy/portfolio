@@ -462,3 +462,107 @@ test('hero artwork stays separate from the headline and actions', async () => {
     await page.close()
   }
 })
+
+test('contact character waves without submitting the form or covering the links', async () => {
+  const page = await createPage()
+  try {
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    const button = await page.waitForSelector('#contact .contact-hello')
+    await button.evaluate(node => node.scrollIntoView({ block: 'center' }))
+    await button.evaluate(node => Promise.all([...node.querySelectorAll('img')].map(img => img.decode())))
+    assert.equal(await button.evaluate(node => node.type), 'button')
+    assert.equal(await page.$eval('.hello-hand', el => getComputedStyle(el).animationName), 'none')
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewport({ width, height: 900 })
+      await button.evaluate(node => node.scrollIntoView({ block: 'center' }))
+      await button.focus()
+      const seen = new Set()
+      for (let i = 0; i < 6; i++) {
+        const before = await page.$eval('.hello-bubble', el => el.textContent)
+        seen.add(before)
+        await page.keyboard.press('Enter')
+        await page.waitForSelector('.contact-hello[data-winking="true"]')
+        assert.notEqual(await page.$eval('.hello-bubble', el => el.textContent), before)
+        const boxes = await button.evaluate(node => {
+          const card = node.getBoundingClientRect()
+          const bubble = node.querySelector('.hello-bubble').getBoundingClientRect()
+          const pose = node.querySelector('.hello-pose').getBoundingClientRect()
+          const links = node.nextElementSibling.getBoundingClientRect()
+          const form = document.querySelector('#contact form').getBoundingClientRect()
+          return [card, bubble, pose, links, form].map(rect => rect.toJSON())
+        })
+        const [card, bubble, pose, links, form] = boxes
+        assert.ok(card.width > 0 && card.left >= 0 && card.right <= width &&
+          bubble.left >= card.left && bubble.right <= card.right && bubble.bottom <= pose.top &&
+          card.bottom <= links.top && (card.right <= form.left || card.bottom <= form.top),
+          'Contact layout at ' + width + JSON.stringify(boxes))
+      }
+      assert.equal(seen.size, 6)
+      await page.waitForSelector('.contact-hello[data-winking="false"]')
+    }
+    await button.click()
+    await page.waitForSelector('.contact-hello[data-winking="true"]')
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }])
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.hello-hand')).animationName === 'wave-hello')
+  } finally {
+    await page.close()
+  }
+})
+
+test('wave keeps its wrist position and continues smoothly on repeated taps', async () => {
+  const page = await createPage()
+  try {
+    await page.setViewport({width: 390, height: 844, hasTouch: true, isMobile: true})
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    const button = await page.waitForSelector('.contact-hello')
+    await button.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}))
+    await button.evaluate(el => Promise.all([...el.querySelectorAll('img')].map(img => img.decode())))
+    await page.waitForFunction(() => document.querySelector('.hello-hand').getAnimations().length > 0)
+    await button.evaluate(el => {
+      const idle = el.querySelector('.hello-hand').getAnimations()[0]
+      idle.pause()
+      idle.currentTime = 756
+    })
+    const pose = () => button.evaluate(el => {
+      const style = selector => getComputedStyle(el.querySelector(selector))
+      const matrix = new DOMMatrix(style('.hello-palm').transform)
+      return {
+        angle: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI,
+        origin: style('.hello-palm').transformOrigin,
+        idle: style('.hello-hand').transform,
+        body: style('.hello-body img').transform,
+        hand: style('.hello-palm img').transform,
+      }
+    })
+    const seek = ms => button.evaluate((el, time) => {
+      const animation = el.querySelector('.hello-palm').getAnimations()[0]
+      animation.pause()
+      animation.currentTime = time
+    }, ms)
+    const initial = await pose()
+    await button.tap()
+    await seek(207)
+    const right = await pose()
+    assert.ok(right.angle > 13)
+    await button.tap()
+    await seek(0)
+    const restart = await pose()
+    assert.ok(Math.abs(restart.angle - right.angle) < 0.1)
+    await seek(442)
+    const left = await pose()
+    assert.ok(left.angle < -4)
+    for (const frame of [right, restart, left]) {
+      assert.equal(frame.body, initial.body)
+      assert.equal(frame.hand, initial.hand)
+      assert.equal(frame.origin, initial.origin)
+      assert.equal(frame.idle, initial.idle)
+    }
+    await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}])
+    await page.waitForFunction(() => !document.querySelector('.hello-palm').getAnimations().length)
+    await button.tap()
+    assert.equal((await pose()).angle, 0)
+  } finally {
+    await page.close()
+  }
+})

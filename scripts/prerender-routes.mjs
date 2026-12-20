@@ -24,6 +24,11 @@ await sharp(join(root, 'public', 'images', 'lr-studio.png'))
   .webp({ quality: 88, effort: 5 })
   .toFile(join(imagesDirectory, 'lr-studio.webp'))
 
+// Keep both poses in the same resource so the first wink never waits on a fetch.
+await sharp(join(root, 'public', 'images', 'lr-wave.png'))
+  .webp({ quality: 88, effort: 5 })
+  .toFile(join(imagesDirectory, 'lr-wave.webp'))
+
 const indexPath = join(distDirectory, 'index.html')
 let template = readFileSync(indexPath, 'utf8')
 template = template
