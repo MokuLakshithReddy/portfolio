@@ -303,7 +303,7 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
 /* Both transparent poses share a square frame. The hand pivots inside the sleeve. */
 .contact-hello {
   display:block; container-type:inline-size; position:relative; isolation:isolate;
-  width:min(100%,390px); margin:0 auto 24px; padding-top:58px;
+  width:min(100%,390px); margin:0 auto 24px; padding-top:72px;
   color:#f8f7ed; background:radial-gradient(ellipse at 50% 108%,#384124,transparent 65%),#10110e;
   border:1px solid #778e41; border-radius:26px; overflow:hidden;
   cursor:pointer; touch-action:manipulation; transition:border-color .25s;
@@ -322,7 +322,7 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
 }
 .contact-hello[data-winking=true] .hello-hand { transform-origin:15% 48% }
 .hello-bubble {
-  position:absolute; top:14px; left:5%; transform:rotate(-3deg); z-index:1;
+  position:absolute; top:14px; left:5%; max-width:90%; transform:rotate(-3deg); z-index:1;
   font-size:clamp(12px,4.6cqw,17px); font-weight:750; letter-spacing:-.035em;
 }
 .hello-bubble span {

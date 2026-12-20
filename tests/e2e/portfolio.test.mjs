@@ -477,20 +477,28 @@ test('contact character waves without submitting the form or covering the links'
       await page.setViewport({ width, height: 900 })
       await button.evaluate(node => node.scrollIntoView({ block: 'center' }))
       await button.focus()
-      const before = await page.$eval('.hello-bubble', el => el.textContent)
-      await page.keyboard.press('Enter')
-      await page.waitForSelector('.contact-hello[data-winking="true"]')
-      assert.notEqual(await page.$eval('.hello-bubble', el => el.textContent), before)
-      assert.ok(await button.evaluate(node => {
-        const card = node.getBoundingClientRect()
-        const bubble = node.querySelector('.hello-bubble').getBoundingClientRect()
-        const pose = node.querySelector('.hello-pose').getBoundingClientRect()
-        const links = node.nextElementSibling.getBoundingClientRect()
-        const form = document.querySelector('#contact form').getBoundingClientRect()
-        return card.width > 0 && card.left >= 0 && card.right <= innerWidth &&
+      const seen = new Set()
+      for (let i = 0; i < 6; i++) {
+        const before = await page.$eval('.hello-bubble', el => el.textContent)
+        seen.add(before)
+        await page.keyboard.press('Enter')
+        await page.waitForSelector('.contact-hello[data-winking="true"]')
+        assert.notEqual(await page.$eval('.hello-bubble', el => el.textContent), before)
+        const boxes = await button.evaluate(node => {
+          const card = node.getBoundingClientRect()
+          const bubble = node.querySelector('.hello-bubble').getBoundingClientRect()
+          const pose = node.querySelector('.hello-pose').getBoundingClientRect()
+          const links = node.nextElementSibling.getBoundingClientRect()
+          const form = document.querySelector('#contact form').getBoundingClientRect()
+          return [card, bubble, pose, links, form].map(rect => rect.toJSON())
+        })
+        const [card, bubble, pose, links, form] = boxes
+        assert.ok(card.width > 0 && card.left >= 0 && card.right <= width &&
           bubble.left >= card.left && bubble.right <= card.right && bubble.bottom <= pose.top &&
-          card.bottom <= links.top && (card.right <= form.left || card.bottom <= form.top)
-      }), 'Contact layout at ' + width)
+          card.bottom <= links.top && (card.right <= form.left || card.bottom <= form.top),
+          'Contact layout at ' + width + JSON.stringify(boxes))
+      }
+      assert.equal(seen.size, 6)
       await page.waitForSelector('.contact-hello[data-winking="false"]')
     }
     await button.click()
