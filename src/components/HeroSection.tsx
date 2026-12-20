@@ -2,7 +2,7 @@ import { ArrowDown, ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
 import { caseStudies } from '../data/caseStudies'
 
-export const portrait = import.meta.env.PROD ? '/images/lr-studio.webp' : '/images/lr-studio.png'
+import { portrait } from '../portrait'
 
 function Character() {
   const reduced = useReducedMotion()
@@ -19,7 +19,7 @@ function Character() {
         y.set((.5 - (event.clientY - rect.top) / rect.height) * 8)
       }}
       onPointerLeave={() => { x.set(0); y.set(0) }}>
-      <motion.img src={portrait} alt="" width="1280" height="1254" fetchPriority="high"
+      <motion.img src={portrait} alt="" width="1254" height="1254" fetchPriority="high"
         style={{ rotateX, rotateY, transformPerspective: 1100 }}
         whileTap={reduced ? undefined : { scale: .975 }} />
       <span>About me ↘</span>
@@ -39,7 +39,7 @@ export function HeroSection() {
             <div>intelligent</div>
             <div>software<span>.</span></div>
           </div>
-          <p aria-label="Areas of focus">AI agents, developer tools and full-stack apps that solve real problems.</p>
+          <p aria-label="Areas of focus">AI agents, developer tools and full‑stack apps that solve real problems.</p>
           <div className="intro-links">
             <a href="#projects">Explore my work <ArrowDownRight /></a>
             <a href="/Lakshith_Reddy_CV.pdf" download>Download CV <ArrowDown /></a>

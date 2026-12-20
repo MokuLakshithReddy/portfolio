@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Menu, X, Moon, Sun, Search, ArrowUpRight } from 'lucide-react'
 
-import { portrait } from './HeroSection'
+import { portrait } from '../portrait'
 
 const links = ['Projects', 'About', 'Experience', 'Achievements', 'Skills', 'Blog', 'Contact']
 

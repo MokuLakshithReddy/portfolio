@@ -28,7 +28,7 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
   ::view-transition-old(root) { animation: none }
   @keyframes daylight { from { clip-path: circle(0 at 88% 4%) } to { clip-path: circle(150% at 88% 4%) } }
 }
-.portfolio-page { color:var(--ink); background:var(--ground); min-height:100vh; overflow:clip }
+.portfolio-page { display:flow-root; color:var(--ink); background:var(--ground); min-height:100vh; overflow:clip }
 .studio-nav,.nav-tools,.studio-nav a,.studio-nav button,.intro-links,.intro-links a,.intro-stats,.intro-stats a {
   display:flex; align-items:center
 }
@@ -68,9 +68,9 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
 .intro-copy { container-type:inline-size; min-width:0 }
 .intro-copy h1 { font-size:clamp(21px,5.3cqw,42px); font-weight:800; line-height:1.07; letter-spacing:-.05em }
 .intro-copy h1+p { color:var(--muted); font-size:clamp(16px,3.7cqw,27px); letter-spacing:-.035em; margin-top:4px }
-.big-type { margin:5.5cqw 0; font-size:15cqw; font-weight:900; line-height:.92; letter-spacing:-.069em; text-transform:uppercase }
+.big-type { margin:5.5cqw 0; font-size:14.95cqw; font-weight:900; line-height:.92; letter-spacing:-.043em; text-transform:uppercase }
 .big-type i { display:inline-block; font:normal .76em/1 Arial,sans-serif; vertical-align:.08em }
-.big-type+p { font-size:clamp(18px,4.25cqw,34px); font-weight:500; letter-spacing:-.04em; line-height:1.24; max-width:26em; text-wrap:balance }
+.big-type+p { font-size:clamp(18px,4.25cqw,34px); font-weight:500; letter-spacing:-.04em; line-height:1.24; max-width:24em; text-wrap:pretty }
 .intro-links { flex-wrap:wrap; gap:10px; margin-top:7cqw }
 .intro-links a {
   border-radius:50px; border:1px solid var(--line); padding:clamp(11px,2.3cqw,18px) clamp(14px,3.3cqw,28px);
@@ -295,3 +295,10 @@ html[data-theme=dark], html[data-theme=dark] body, html[data-theme=dark] .paper-
 #contact a { overflow-wrap:anywhere }
 #contact .grid>* { min-width:0 }
 #blog .grid>article>div:last-child { flex-wrap:wrap; gap:10px }
+
+.signoff { display:flex; flex-wrap:wrap; align-items:center; gap:22px; padding:28px 4%; border-top:1px solid var(--line); font-size:14px; color:var(--muted) }
+.signoff span { margin-right:auto }
+.signoff a { color:var(--ink) }
+.signoff a:hover { color:var(--accent) }
+.signoff svg { display:inline; width:16px; height:16px }
+@media(max-width:740px) { .signoff span { order:2; width:100% } }

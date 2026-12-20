@@ -1,4 +1,4 @@
-import { portrait } from './HeroSection'
+import { portrait } from '../portrait'
 import React, { useState } from 'react'
 import { ScrollReveal } from './MotionSystem'
 import { Mail, Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
