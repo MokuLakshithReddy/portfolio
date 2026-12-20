@@ -1,103 +1,109 @@
-import React from 'react'
-import { useRef } from 'react'
-import { FourPointStar } from './DecorativeDoodles'
+import { useEffect, useRef, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
+import { paintGlobe } from './globeRenderer'
 
-export const HeroOrbitVisual: React.FC = () => {
-  const pointer = useRef<HTMLSpanElement>(null)
-  return (
-    <div onPointerMove={e => {
-      if (!matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) return
-      const bounds = e.currentTarget.getBoundingClientRect()
-      if (pointer.current) {
-        pointer.current.style.translate = (e.clientX - bounds.left) + 'px ' + (e.clientY - bounds.top) + 'px'
+export function HeroOrbitVisual() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const longitude = useRef(0.78)
+  const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+  useEffect(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)')
+    const followPreference = () => setPlaying(!preference.matches)
+    preference.addEventListener('change', followPreference)
+    return () => preference.removeEventListener('change', followPreference)
+  }, [])
+
+  useEffect(() => {
+    const surface = canvas.current
+    const ctx = surface?.getContext('2d')
+    if (!surface || !ctx) return
+
+    let frame = 0
+    let previous = 0
+    let visible = false
+    let drag: { id: number, x: number, start: number } | undefined
+    const draw = () => paintGlobe(ctx, longitude.current, document.documentElement.dataset.theme === 'dark')
+
+    const tick = (now: number) => {
+      if (now - previous >= 1000 / 30) {
+        longitude.current += Math.min(60, now - previous) * 0.000105
+        previous = now
+        draw()
       }
-      e.currentTarget.style.setProperty('--rx', (0.5 - (e.clientY - bounds.top) / bounds.height) * 15 + 'deg')
-      e.currentTarget.style.setProperty('--ry', ((e.clientX - bounds.left) / bounds.width - 0.5) * 18 + 'deg')
-    }} onPointerLeave={e => {
-      e.currentTarget.style.removeProperty('--rx')
-      e.currentTarget.style.removeProperty('--ry')
-    }} className="orbit relative w-full max-w-[560px] md:max-w-[600px] lg:max-w-[680px] aspect-[603/416] flex items-center justify-center select-none pointer-events-auto group">
-      <span ref={pointer} className="orbit-pointer" aria-hidden="true" />
-      {/* 1. Ambient Electric Blue Glow in the background */}
-      <div 
-        className="absolute w-[60%] h-[60%] rounded-full bg-[#0755F5]/8 blur-[60px] pointer-events-none transform -translate-y-4"
-        aria-hidden="true" 
-      />
+      frame = requestAnimationFrame(tick)
+    }
+    const sync = () => {
+      cancelAnimationFrame(frame)
+      if (visible && playing && !drag && !document.hidden) {
+        previous = performance.now()
+        frame = requestAnimationFrame(tick)
+      }
+    }
+    const resize = () => {
+      const scale = Math.min(2, window.devicePixelRatio || 1)
+      surface.width = Math.max(1, Math.round(surface.clientWidth * scale))
+      surface.height = Math.max(1, Math.round(surface.clientHeight * scale))
+      draw()
+    }
+    const startDrag = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return
+      surface.setPointerCapture(event.pointerId)
+      drag = { id: event.pointerId, x: event.clientX, start: longitude.current }
+      sync()
+    }
+    const turn = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return
+      longitude.current = drag.start + (drag.x - event.clientX) * 4 / surface.clientWidth
+      draw()
+    }
+    const release = () => {
+      drag = undefined
+      sync()
+    }
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      longitude.current += event.key === 'ArrowLeft' ? 0.2 : -0.2
+      draw()
+    }
 
-      {/* 2. Core High-Fidelity Globe & Orbital Composition (strictly cropped below navbar) */}
-      <div className="orbit-plane relative w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.015]">
-        <img
-          src="/images/hero-orbit-globe.webp"
-          alt="Lakshith Reddy - Connected Intelligent Systems & AI Engineering Globe"
-          className="w-full h-full object-contain filter drop-shadow-[0_12px_32px_rgba(7,85,245,0.08)]"
-          loading="eager"
-          fetchPriority="high"
-          decoding="async"
-          width={1206}
-          height={832}
-        />
+    const size = new ResizeObserver(resize)
+    const theme = new MutationObserver(draw)
+    const viewport = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      sync()
+    })
+    resize()
+    size.observe(surface)
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    viewport.observe(surface)
+    document.addEventListener('visibilitychange', sync)
+    surface.addEventListener('pointerdown', startDrag)
+    surface.addEventListener('pointermove', turn)
+    surface.addEventListener('lostpointercapture', release)
+    surface.addEventListener('keydown', key)
+    return () => {
+      cancelAnimationFrame(frame)
+      size.disconnect()
+      theme.disconnect()
+      viewport.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+      surface.removeEventListener('pointerdown', startDrag)
+      surface.removeEventListener('pointermove', turn)
+      surface.removeEventListener('lostpointercapture', release)
+      surface.removeEventListener('keydown', key)
+    }
+  }, [playing])
 
-        <svg className="orbital-grid" viewBox="0 0 603 416" aria-hidden="true">
-          <g transform="translate(249 157) rotate(-18)" fill="none" stroke="currentColor">
-            {[0, 30, 60, 90, 120, 150].map(angle =>
-              <ellipse key={angle} rx="145" ry="150" style={{ transform: 'rotateY(' + angle + 'deg)' }} />)}
-          </g>
-          <g fill="none" transform="rotate(-21 287 202)">
-            <ellipse cx="287" cy="202" rx="283" ry="86" stroke="currentColor" strokeDasharray="3 7" />
-            <circle className="satellite" r="5" fill="currentColor" />
-          </g>
-        </svg>
-        <span className="orbit-note" aria-hidden="true">Lakshith Reddy</span>
-        <code className="orbit-code" aria-hidden="true">agent.run()</code>
-        {/* 3. Interactive Floating Hotspot: Taped Handwritten Note (Top-Left) */}
-        <a href="#about"
-          className="absolute left-[4%] top-[2%] w-[24%] h-[27%] cursor-pointer rounded-lg transition-transform duration-300 hover:-rotate-2 hover:scale-105"
-          title="Building Smarter Solutions with AI"
-          aria-label="About Lakshith"
-        />
-
-        {/* 4. Interactive Floating Hotspot: Code Symbol Card (Top-Right) */}
-        <a href="#projects"
-          className="absolute left-[60%] top-[21%] w-[28%] h-[29%] cursor-pointer rounded-xl transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_16px_rgba(7,85,245,0.4)]"
-          title="Clean, Scalable Software Engineering"
-          aria-label="Explore projects"
-        />
-
-        {/* 5. Interactive Floating Hotspot: Neural Network / Brain Card (Center-Right) */}
-        <a href="#skills"
-          className="absolute left-[42%] top-[38%] w-[35%] h-[41%] cursor-pointer rounded-xl transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_20px_rgba(7,85,245,0.5)]"
-          title="Deep Learning & Neural Network Architectures"
-          aria-label="Technical skills"
-        />
-
-        {/* 6. Interactive Floating Hotspot: Action Panel (Bottom-Right) */}
-        <a href="#blog"
-          className="absolute left-[63%] top-[62%] w-[32%] h-[29%] cursor-pointer rounded-xl transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_16px_rgba(7,85,245,0.35)]"
-          title="Automate · Innovate · Scale"
-          aria-label="Project deep dives"
-        />
-
-        {/* 7. Extra Dynamic Twinkle Stars with CSS animations */}
-        {/* Top Star above the globe */}
-        <div className="absolute left-[58%] top-[1%] pointer-events-none animate-pulse" style={{ animationDuration: '3.2s' }}>
-          <FourPointStar color="#0755F5" size={26} />
-        </div>
-
-        {/* Far Right Star */}
-        <div className="absolute left-[92%] top-[8%] pointer-events-none animate-pulse hidden sm:block" style={{ animationDuration: '4s', animationDelay: '1s' }}>
-          <FourPointStar color="#0755F5" size={20} />
-        </div>
-
-        {/* Mid-Left Star below note */}
-        <div className="absolute left-[18%] top-[60%] pointer-events-none animate-pulse" style={{ animationDuration: '3.6s', animationDelay: '1.5s' }}>
-          <FourPointStar color="#0755F5" size={24} />
-        </div>
-
-        {/* Bottom Star below pedestal */}
-        <div className="absolute left-[31%] bottom-[10%] pointer-events-none animate-pulse hidden sm:block" style={{ animationDuration: '2.8s', animationDelay: '0.8s' }}>
-          <FourPointStar color="#0755F5" size={16} />
-        </div>
-      </div>
+  return (
+    <div className="hero-earth">
+      <canvas ref={canvas} width={640} height={440} role="img" tabIndex={0}
+        aria-label="Blue globe with dotted continents. Drag or use the left and right arrows to rotate." />
+      <button onClick={() => setPlaying(current => !current)}
+        aria-label={playing ? 'Pause globe rotation' : 'Play globe rotation'}>
+        {playing ? <Pause size={15} /> : <Play size={15} />}
+      </button>
     </div>
   )
 }
