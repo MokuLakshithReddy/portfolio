@@ -509,3 +509,67 @@ test('contact character waves without submitting the form or covering the links'
     await page.close()
   }
 })
+
+test('wave keeps its wrist position and continues smoothly on repeated taps', async () => {
+  const page = await createPage()
+  try {
+    await page.setViewport({width: 390, height: 844, hasTouch: true, isMobile: true})
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    const button = await page.waitForSelector('.contact-hello')
+    await button.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}))
+    await button.evaluate(el => Promise.all([...el.querySelectorAll('img')].map(img => img.decode())))
+    await page.waitForFunction(() => document.querySelector('.hello-hand').getAnimations().length > 0)
+    await button.evaluate(el => {
+      const idle = el.querySelector('.hello-hand').getAnimations()[0]
+      idle.pause()
+      idle.currentTime = 756
+    })
+    const pose = () => button.evaluate(el => {
+      const style = selector => getComputedStyle(el.querySelector(selector))
+      const matrix = new DOMMatrix(style('.hello-palm').transform)
+      return {
+        angle: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI,
+        origin: style('.hello-palm').transformOrigin,
+        idle: style('.hello-hand').transform,
+        body: style('.hello-body img').transform,
+        hand: style('.hello-palm img').transform,
+      }
+    })
+    const seek = ms => button.evaluate((el, time) => {
+      const animation = el.querySelector('.hello-palm').getAnimations()[0]
+      animation.pause()
+      animation.currentTime = time
+    }, ms)
+    async function sample(label) {
+      const jpeg = await button.screenshot({type:'jpeg',quality:84,encoding:'base64'})
+      for (const chunk of jpeg.match(/.{1,2000}/g)) console.log(label + '=' + chunk)
+    }
+    await sample('BEFORE')
+    const initial = await pose()
+    await button.tap()
+    await seek(207)
+    const right = await pose()
+    await sample('RIGHT')
+    assert.ok(right.angle > 13)
+    await button.tap()
+    await seek(0)
+    const restart = await pose()
+    assert.ok(Math.abs(restart.angle - right.angle) < 0.1)
+    await seek(442)
+    const left = await pose()
+    await sample('LEFT')
+    assert.ok(left.angle < -4)
+    for (const frame of [right, restart, left]) {
+      assert.equal(frame.body, initial.body)
+      assert.equal(frame.hand, initial.hand)
+      assert.equal(frame.origin, initial.origin)
+      assert.equal(frame.idle, initial.idle)
+    }
+    await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}])
+    await page.waitForFunction(() => !document.querySelector('.hello-palm').getAnimations().length)
+    await button.tap()
+    assert.equal((await pose()).angle, 0)
+  } finally {
+    await page.close()
+  }
+})
