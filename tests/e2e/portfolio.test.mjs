@@ -462,3 +462,42 @@ test('hero artwork stays separate from the headline and actions', async () => {
     await page.close()
   }
 })
+
+test('contact character waves without submitting the form or covering the links', async () => {
+  const page = await createPage()
+  try {
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    const button = await page.waitForSelector('#contact .contact-hello')
+    await button.evaluate(node => node.scrollIntoView({ block: 'center' }))
+    await button.evaluate(node => Promise.all([...node.querySelectorAll('img')].map(img => img.decode())))
+    assert.equal(await button.evaluate(node => node.type), 'button')
+    assert.equal(await page.$eval('.hello-hand', el => getComputedStyle(el).animationName), 'none')
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewport({ width, height: 900 })
+      await button.evaluate(node => node.scrollIntoView({ block: 'center' }))
+      await button.focus()
+      const before = await page.$eval('.hello-bubble', el => el.textContent)
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('.contact-hello[data-winking="true"]')
+      assert.notEqual(await page.$eval('.hello-bubble', el => el.textContent), before)
+      assert.ok(await button.evaluate(node => {
+        const card = node.getBoundingClientRect()
+        const bubble = node.querySelector('.hello-bubble').getBoundingClientRect()
+        const pose = node.querySelector('.hello-pose').getBoundingClientRect()
+        const links = node.nextElementSibling.getBoundingClientRect()
+        const form = document.querySelector('#contact form').getBoundingClientRect()
+        return card.width > 0 && card.left >= 0 && card.right <= innerWidth &&
+          bubble.left >= card.left && bubble.right <= card.right && bubble.bottom <= pose.top &&
+          card.bottom <= links.top && (card.right <= form.left || card.bottom <= form.top)
+      }), 'Contact layout at ' + width)
+      await page.waitForSelector('.contact-hello[data-winking="false"]')
+    }
+    await button.click()
+    await page.waitForSelector('.contact-hello[data-winking="true"]')
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }])
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.hello-hand')).animationName === 'wave-hello')
+  } finally {
+    await page.close()
+  }
+})
