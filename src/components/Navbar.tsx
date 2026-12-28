@@ -1,299 +1,189 @@
 import React, { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { 
-  Home, 
-  Folder, 
-  Briefcase, 
-  Award,
-  Code2, 
-  FileText, 
-  Mail,
-  Download,
-  Menu,
-  X
-} from 'lucide-react'
+import { motion } from 'motion/react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { ArrowRight, Command, Menu, X } from 'lucide-react'
+import { MobileNavDrawer } from './MobileNavDrawer'
+import { personalBrand } from '../data/profile'
 
-interface NavbarProps {
-  activeSection?: string
-  onNavigate?: (id: string) => void
-  onOpenFolder?: () => void
-}
+const navItems = [
+  { label: 'Home', to: '/' },
+  { label: 'Work', to: '/work' },
+  { label: 'Lab', to: '/lab' },
+  { label: 'Notes', to: '/notes' },
+  { label: 'About', to: '/about' },
+]
 
-export const Navbar: React.FC<NavbarProps> = ({ 
-  activeSection = 'home',
-  onNavigate,
-  onOpenFolder
-}) => {
+export const Navbar: React.FC = () => {
+  const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const location = useLocation()
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 12)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     if (!isMobileMenuOpen) return
-
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsMobileMenuOpen(false)
     }
-
     window.addEventListener('keydown', handleEscape)
     return () => window.removeEventListener('keydown', handleEscape)
   }, [isMobileMenuOpen])
 
-  const handleNavClick = (id: string, e: React.MouseEvent) => {
-    e.preventDefault()
-    setIsMobileMenuOpen(false)
-    if (onNavigate) {
-      onNavigate(id)
-    } else {
-      const el = document.getElementById(id)
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' })
-      }
-    }
-  }
-
-  const handleFolderClick = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    e.preventDefault()
-    if (onOpenFolder) {
-      onOpenFolder()
-    }
+  const openCommandPalette = () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))
   }
 
   return (
-    <nav aria-label="Primary navigation" className="sticky top-0 w-full h-[58px] px-6 sm:px-8 lg:px-[48px] flex items-center justify-between text-[#111111] z-40 relative select-none bg-[#F5EFEB]/90 backdrop-blur-sm border-b border-[#D8CEBD]/80 shadow-[0_2px_10px_rgba(17,17,17,0.035)]">
-      {/* Brand on the left */}
-      <div className="flex items-center gap-3 shrink-0">
-        {/* Interactive Blue and Yellow Folder Icon: Click opens image modal */}
-        <button
-          type="button"
-          onClick={handleFolderClick}
-          aria-label="Open portfolio illustration preview"
-          className="relative w-8 h-7 flex items-center justify-center cursor-pointer transition-transform hover:scale-110 active:scale-95 group border-none bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5]"
-          title="Click to open portfolio image preview"
+    <header
+      className={`sticky top-0 z-40 w-full transition-all duration-200 ${
+        isScrolled
+          ? 'border-b border-white/[0.08] bg-black/90 backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.65)]'
+          : 'border-b border-white/[0.05] bg-black/75 backdrop-blur-sm'
+      }`}
+    >
+      <nav
+        aria-label="Primary navigation"
+        className="mx-auto flex h-[68px] max-w-[1380px] items-center justify-between px-5 sm:px-8 lg:px-10"
+      >
+        {/* Left: LR Monogram + Full Name */}
+        <Link
+          to="/"
+          className="group inline-flex items-center gap-3 no-underline"
         >
-          <svg aria-hidden="true" className="w-8 h-7 drop-shadow-xs" viewBox="0 0 32 26" fill="none">
-            {/* Back yellow tab */}
-            <path 
-              d="M3 5C3 3.89543 3.89543 3 5 3H12L15 6H27C28.1046 6 29 6.89543 29 8V20C29 21.1046 28.1046 22 27 22H5C3.89543 22 3 21.1046 3 20V5Z" 
-              fill="#FFB600"
-              stroke="#111111"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-            {/* Front electric blue pocket */}
-            <path 
-              d="M3 10.5C3 9.39543 3.89543 8.5 5 8.5H28C29.1046 8.5 30 9.39543 30 10.5V21C30 22.1046 29.1046 23 28 23H5C3.89543 23 3 22.1046 3 21V10.5Z" 
-              fill="#0755F5"
-              stroke="#111111"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-
-        <a 
-          href="#home" 
-          onClick={(e) => handleNavClick('home', e)}
-          className="font-bold text-[18px] sm:text-[19px] tracking-tight text-[#111111] cursor-pointer ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5] border-none no-underline flex items-center"
-        >
-          <span>Lakshith Reddy</span>
-          <span className="text-[#888888] font-normal text-[22px] ml-0.5 -top-[1px] relative select-none animate-pulse">
-            |
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#67C3FF]/25 bg-[#060A14] transition-colors group-hover:border-[#67C3FF]/60">
+            <svg viewBox="0 0 36 28" className="h-5 w-6" aria-hidden="true">
+              <path
+                d="M4 4V24H15"
+                fill="none"
+                stroke="#F4F7FC"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M15 24V4H24C28 4 30 6.4 30 9.6C30 12.8 27.6 15.2 23.6 15.2H15L28 24"
+                fill="none"
+                stroke="#67C3FF"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </span>
-        </a>
-      </div>
+          <span className="font-display text-[17px] font-semibold tracking-tight text-[#F4F7FC] transition-colors group-hover:text-white">
+            {personalBrand.name}
+          </span>
+        </Link>
 
-      {/* Navigation items: fluid, responsive spacing that avoids collision on all screen widths */}
-      <div className="hidden lg:flex items-center gap-4 xl:gap-7 text-[14px] xl:text-[14.5px]">
-        {/* 1. Home - Prominent Electric-Blue Pill */}
-        <a
-          href="#home"
-          onClick={(e) => handleNavClick('home', e)}
-          className={`flex items-center gap-2 px-4 xl:px-5 py-1.5 xl:py-2 rounded-full font-semibold transition-all duration-200 cursor-pointer shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5] ${activeSection === 'home' ? 'bg-[#0755F5] text-white hover:bg-[#0043D6]' : 'text-[#111111] hover:text-[#0755F5]'}`}
-        >
-          <Home className={`w-4 h-4 stroke-[2.2] ${activeSection === 'home' ? 'text-white' : 'text-[#0755F5]'}`} />
-          <span>Home</span>
-        </a>
+        {/* Center Navigation Links with Thin Underline Active Indicator */}
+        <div className="hidden md:flex items-center gap-7 lg:gap-9">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) =>
+                `relative py-2 text-[14px] font-medium transition-colors no-underline ${
+                  isActive ? 'text-white' : 'text-[#A9B5C7] hover:text-white'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="desktop-nav-underline"
+                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                      className="absolute bottom-0 left-0 right-0 h-[1.5px] rounded-full bg-gradient-to-r from-[#67C3FF] via-[#387BFF] to-[#67C3FF] shadow-[0_0_8px_rgba(103,195,255,0.6)]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
 
-        {/* 2. Projects */}
-        <a
-          href="#projects"
-          onClick={(e) => handleNavClick('projects', e)}
-          className={`relative flex items-center gap-2 px-1 font-medium transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5] ${
-            activeSection === 'projects' ? 'text-[#0755F5]' : 'text-[#111111] hover:text-[#0755F5]'
-          }`}
-        >
-          <Folder className="w-4 h-4 stroke-[2]" />
-          <span>Projects</span>
-          {activeSection === 'projects' && (
-            <motion.span
-              layoutId="active-nav-underline"
-              aria-hidden="true"
-              transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-              className="absolute -bottom-2 left-0 right-0 h-[2px] rounded-full bg-[#0755F5]"
-            />
-          )}
-        </a>
-
-        {/* 3. Experience */}
-        <a
-          href="#experience"
-          onClick={(e) => handleNavClick('experience', e)}
-          className={`relative flex items-center gap-1.5 xl:gap-2 px-1 font-medium transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5] ${
-            activeSection === 'experience' ? 'text-[#0755F5]' : 'text-[#111111] hover:text-[#0755F5]'
-          }`}
-        >
-          <Briefcase className="w-4 h-4 stroke-[2]" />
-          <span>Experience</span>
-          {activeSection === 'experience' && (
-            <motion.span
-              layoutId="active-nav-underline"
-              aria-hidden="true"
-              transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-              className="absolute -bottom-2 left-0 right-0 h-[2px] rounded-full bg-[#0755F5]"
-            />
-          )}
-        </a>
-
-        {/* 4. Achievements */}
-        <a
-          href="#achievements"
-          onClick={(e) => handleNavClick('achievements', e)}
-          className={`relative flex items-center gap-1.5 xl:gap-2 px-1 font-medium transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5] ${
-            activeSection === 'achievements' ? 'text-[#0755F5]' : 'text-[#111111] hover:text-[#0755F5]'
-          }`}
-        >
-          <Award className="w-4 h-4 stroke-[2]" />
-          <span>Achievements</span>
-          {activeSection === 'achievements' && (
-            <motion.span
-              layoutId="active-nav-underline"
-              aria-hidden="true"
-              transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-              className="absolute -bottom-2 left-0 right-0 h-[2px] rounded-full bg-[#0755F5]"
-            />
-          )}
-        </a>
-
-        {/* 5. Skills */}
-        <a
-          href="#skills"
-          onClick={(e) => handleNavClick('skills', e)}
-          className={`relative flex items-center gap-2 px-1 font-medium transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5] ${
-            activeSection === 'skills' ? 'text-[#0755F5]' : 'text-[#111111] hover:text-[#0755F5]'
-          }`}
-        >
-          <Code2 className="w-4 h-4 stroke-[2]" />
-          <span>Skills</span>
-          {activeSection === 'skills' && (
-            <motion.span
-              layoutId="active-nav-underline"
-              aria-hidden="true"
-              transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-              className="absolute -bottom-2 left-0 right-0 h-[2px] rounded-full bg-[#0755F5]"
-            />
-          )}
-        </a>
-
-        {/* 6. Blog */}
-        <a
-          href="#blog"
-          onClick={(e) => handleNavClick('blog', e)}
-          className={`relative flex items-center gap-2 px-1 font-medium transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5] ${
-            activeSection === 'blog' ? 'text-[#0755F5]' : 'text-[#111111] hover:text-[#0755F5]'
-          }`}
-        >
-          <FileText className="w-4 h-4 stroke-[2]" />
-          <span>Blog</span>
-          {activeSection === 'blog' && (
-            <motion.span
-              layoutId="active-nav-underline"
-              aria-hidden="true"
-              transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-              className="absolute -bottom-2 left-0 right-0 h-[2px] rounded-full bg-[#0755F5]"
-            />
-          )}
-        </a>
-
-        {/* 7. Contact */}
-        <a
-          href="#contact"
-          onClick={(e) => handleNavClick('contact', e)}
-          className={`relative flex items-center gap-2 px-1 font-medium transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5] ${
-            activeSection === 'contact' ? 'text-[#0755F5]' : 'text-[#111111] hover:text-[#0755F5]'
-          }`}
-        >
-          <Mail className="w-4 h-4 stroke-[2]" />
-          <span>Contact</span>
-          {activeSection === 'contact' && (
-            <motion.span
-              layoutId="active-nav-underline"
-              aria-hidden="true"
-              transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-              className="absolute -bottom-2 left-0 right-0 h-[2px] rounded-full bg-[#0755F5]"
-            />
-          )}
-        </a>
-
-        {/* 8. Download CV Pill */}
-        <a
-          href="/Lakshith_Reddy_CV.pdf"
-          download="Lakshith_Reddy_CV.pdf"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#222222]/80 bg-[#FAF5EC] hover:bg-[#111111] hover:text-white text-[#111111] font-semibold text-[13px] transition-all shadow-xs ml-1 cursor-pointer"
-          title="Download Curriculum Vitae (PDF)"
-        >
-          <Download className="w-3.5 h-3.5 text-[#0755F5]" />
-          <span>CV</span>
-        </a>
-      </div>
-
-      {/* Accessible mobile navigation */}
-      <div className="lg:hidden flex items-center gap-2">
-        <a href="/Lakshith_Reddy_CV.pdf" download="Lakshith_Reddy_CV.pdf"
-          className="hidden min-[360px]:flex border border-[#222222]/80 bg-[#FAF5EC] text-[#111111] text-xs px-3 py-1.5 rounded-full font-semibold items-center gap-1">
-          <Download className="w-3 h-3 text-[#0755F5]" />
-          <span>CV</span>
-        </a>
-        <button type="button" aria-expanded={isMobileMenuOpen} aria-controls="mobile-navigation"
-          aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-          onClick={() => setIsMobileMenuOpen((open) => !open)}
-          className="bg-[#0755F5] text-white text-xs px-3.5 py-1.5 rounded-full font-semibold inline-flex items-center gap-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0755F5]">
-          {isMobileMenuOpen ? <X className="w-3.5 h-3.5" /> : <Menu className="w-3.5 h-3.5" />}
-          <span>{isMobileMenuOpen ? "Close" : "Menu"}</span>
-        </button>
-      </div>
-
-      <AnimatePresence initial={false}>
-        {isMobileMenuOpen && (
-          <motion.div
-            id="mobile-navigation"
-            initial={{ opacity: 0, y: -10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.985 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute top-[calc(100%+8px)] left-4 right-4 z-50 lg:hidden rounded-2xl border border-[#222222]/80 bg-[#FAF5EC] p-3 shadow-xl"
+        {/* Right: Quick Command, GitHub, LinkedIn & Let's Talk Pill */}
+        <div className="hidden md:flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label="Open command palette"
+            title="Command Palette (Ctrl+K)"
+            className="hidden lg:inline-flex h-8.5 items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#080C14] px-2.5 font-mono-tech text-[11px] text-[#8D9BAE] transition-colors hover:border-[#387BFF]/55 hover:text-[#F4F7FC] cursor-pointer"
           >
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              ["home", "Home"], ["projects", "Projects"], ["experience", "Experience"],
-              ["achievements", "Achievements"], ["skills", "Skills"], ["blog", "Engineering Notes"],
-              ["contact", "Contact"],
-            ].map(([id, label]) => (
-              <a key={id} href={`#${id}`} aria-current={activeSection === id ? "location" : undefined}
-                onClick={(e) => handleNavClick(id, e)}
-                className={`rounded-xl border px-3 py-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0755F5] ${
-                  activeSection === id
-                    ? "border-[#0755F5] bg-[#0755F5]/10 text-[#0755F5]"
-                    : "border-[#D8CEBD] text-[#222222] hover:border-[#0755F5] hover:text-[#0755F5]"
-                }`}>
-                {label}
-              </a>
-            ))}
-          </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </nav>
+            <Command className="h-3 w-3 text-[#67C3FF]" aria-hidden="true" />
+            <span>K</span>
+          </button>
+
+          <a
+            href={personalBrand.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub profile"
+            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full text-[#AAB5C4] transition-colors hover:bg-white/[0.06] hover:text-white"
+          >
+            <svg className="h-4.5 w-4.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+              />
+            </svg>
+          </a>
+
+          <a
+            href={personalBrand.linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="LinkedIn profile"
+            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full text-[#AAB5C4] transition-colors hover:bg-white/[0.06] hover:text-white"
+          >
+            <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+            </svg>
+          </a>
+
+          <Link
+            to="/contact"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-[#080C14] px-4 text-[13px] font-medium text-[#F4F7FC] transition-all hover:border-[#387BFF] hover:bg-[#0D1628] hover:text-white no-underline"
+          >
+            <span>Let&apos;s Talk</span>
+            <ArrowRight className="h-3.5 w-3.5 text-[#67C3FF]" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {/* Mobile Menu Trigger */}
+        <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((open) => !open)}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-navigation"
+            aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-[#080C14] text-[#F4F7FC] cursor-pointer"
+          >
+            {isMobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        </div>
+      </nav>
+
+      <MobileNavDrawer
+        isOpen={isMobileMenuOpen}
+        items={navItems}
+        onClose={() => setIsMobileMenuOpen(false)}
+      />
+    </header>
   )
 }

@@ -30,7 +30,8 @@ export function buildRouteHtml(template, route, siteUrl, socialImage) {
     throw new Error('HTML template must contain a title element')
   }
 
-  const canonicalUrl = `${siteUrl}/projects/${route.slug}`
+  const routePath = route.path ?? `/projects/${route.slug}`
+  const canonicalUrl = `${siteUrl}${routePath}`
   let html = template.slice(0, titleStart)
     + `<title>${escapeHtml(route.title)}</title>`
     + template.slice(titleEnd + '</title>'.length)
@@ -41,7 +42,7 @@ export function buildRouteHtml(template, route, siteUrl, socialImage) {
   html = setMeta(html, 'property', 'og:description', route.description)
   html = setMeta(html, 'property', 'og:url', canonicalUrl)
   html = setMeta(html, 'property', 'og:image', socialImage)
-  html = setMeta(html, 'property', 'og:image:alt', 'Lakshith Reddy portfolio character illustration')
+  html = setMeta(html, 'property', 'og:image:alt', 'Lakshith Reddy personal engineering portfolio')
   html = setMeta(html, 'name', 'twitter:card', 'summary_large_image')
   html = setMeta(html, 'name', 'twitter:title', route.title)
   html = setMeta(html, 'name', 'twitter:description', route.description)

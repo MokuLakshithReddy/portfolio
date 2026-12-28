@@ -11,9 +11,10 @@ const routes = JSON.parse(readFileSync(join(root, 'src', 'data', 'seoMetadata.js
 
 for (const route of routes) {
   const html = buildRouteHtml(template, route, siteUrl, socialImage)
-  const routeDirectory = join(distDirectory, 'projects', route.slug)
+  const cleanSegments = route.path.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean)
+  const routeDirectory = join(distDirectory, ...cleanSegments)
   mkdirSync(routeDirectory, { recursive: true })
   writeFileSync(join(routeDirectory, 'index.html'), html)
 }
 
-console.log(`Prerendered metadata for ${routes.length} project routes.`)
+console.log(`Prerendered metadata for ${routes.length} routes.`)

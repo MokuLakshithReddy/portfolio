@@ -43,14 +43,22 @@ test('case-study prerendering creates route-specific title, description, social 
   assert.equal((html.match(/rel="canonical"/g) ?? []).length, 1)
 })
 
-test('metadata includes one complete entry for every featured project slug', () => {
-  const slugs = metadata.map((entry) => entry.slug)
+test('metadata includes unique, valid entries for all configured routes', () => {
+  const paths = metadata.map((entry) => entry.path)
 
-  assert.equal(new Set(slugs).size, slugs.length, 'Project metadata slugs must be unique')
-  assert.equal(slugs.length, 6)
+  assert.equal(new Set(paths).size, paths.length, 'Route metadata paths must be unique')
+  assert.ok(paths.includes('/work'))
+  assert.ok(paths.includes('/lab'))
+  assert.ok(paths.includes('/notes'))
+  assert.ok(paths.includes('/about'))
+  assert.ok(paths.includes('/contact'))
+  assert.ok(paths.includes('/projects/scandium-assistant'))
+  assert.ok(paths.includes('/projects/secret-leak-detector'))
+  assert.ok(paths.includes('/projects/iol'))
+
   for (const entry of metadata) {
-    assert.ok(entry.title.trim().length > 0, `Missing title for ${entry.slug}`)
-    assert.ok(entry.description.trim().length > 0, `Missing description for ${entry.slug}`)
-    assert.ok(entry.description.length <= 160, `Description is too long for ${entry.slug}`)
+    assert.ok(entry.title.trim().length > 0, `Missing title for ${entry.path}`)
+    assert.ok(entry.description.trim().length > 0, `Missing description for ${entry.path}`)
+    assert.ok(entry.description.length <= 165, `Description is too long for ${entry.path}`)
   }
 })

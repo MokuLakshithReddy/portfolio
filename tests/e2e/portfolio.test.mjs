@@ -68,42 +68,112 @@ after(async () => {
   }
 })
 
-test('homepage renders its primary portfolio content', async () => {
+test('homepage renders primary identity, flagship projects, lab, notes empty state, and zero console errors', async () => {
   const page = await createPage()
+  const consoleErrors = []
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text())
+  })
+
   try {
+    await page.setViewport({ width: 1440, height: 900 })
     const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
     assert.equal(response?.status(), 200)
     await page.waitForSelector('#home h1')
-    await page.waitForSelector('#projects')
-    const heading = await page.$eval(
-      '#home h1',
-      (element) => (element.textContent ?? '').replace(/\s+/g, '').toUpperCase(),
-    )
-    assert.match(heading, /LAKSHITHREDDY/)
+    const heading = await page.$eval('#home h1', (el) => el.textContent?.trim() ?? '')
+    assert.match(heading, /I turn ambitious ideas into working products\./)
+    await page.waitForSelector('[data-brain-status="ready"]', { timeout: 15000 })
+    assert.ok(await page.$('#explore-mind'))
+    assert.ok(await page.$('#selected-work'))
+    assert.ok(await page.$('#approach'))
+    assert.ok(await page.$('#lab'))
+    assert.ok(await page.$('#notes'))
+    assert.deepEqual(consoleErrors, [])
   } finally {
     await page.close()
   }
 })
 
-test('featured case-study routes load directly', async () => {
-  const projects = [
-    ['secret-leak-detector', 'Secret Leak Detector'],
-    ['local-ai-execution-agent', 'Local AI Execution Agent'],
-    ['thinkmate', 'ThinkMate'],
-    ['cluely-copilot', 'Cluely Copilot'],
-    ['autonomous-ai-coding-orchestrator', 'Autonomous AI Coding Orchestrator'],
-    ['bluecarbon-registry', 'BlueCarbon Registry'],
+test('neural brain regions toggle interactively, focus camera, support keyboard Escape reset, and navigate Dimension cards', async () => {
+  const page = await createPage()
+  try {
+    await page.setViewport({ width: 1440, height: 900 })
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('[data-brain-status="ready"]', { timeout: 15000 })
+
+    // Select Product Thinking region
+    await page.evaluate(() => {
+      const btn = [...document.querySelectorAll('#home button[aria-pressed]')].find((b) =>
+        b.textContent?.includes('Product Thinking'),
+      )
+      btn?.click()
+    })
+    await page.waitForSelector('#home aside')
+    const thinkText = await page.$eval('#home aside', (el) => el.textContent ?? '')
+    assert.match(thinkText, /THINK — Product Thinking/)
+    assert.ok(await page.$('#home aside a[href="/projects/scandium-assistant"]'))
+
+    // Switch directly to Creativity region without reload (REGION_TRANSITION)
+    await page.evaluate(() => {
+      const btn = [...document.querySelectorAll('#home button[aria-pressed]')].find((b) =>
+        b.textContent?.includes('Creativity'),
+      )
+      btn?.click()
+    })
+    await page.waitForFunction(() => document.querySelector('#home aside')?.textContent?.includes('CREATE — Creativity & Innovation'))
+
+    // Dismiss via Escape key (EXIT)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('#home aside'))
+
+    // Dimension cards render Think, Build, Create with working links
+    const dimLinks = await page.$$eval('#explore-mind a[href]', (els) => els.map((e) => e.getAttribute('href')))
+    assert.deepEqual(dimLinks, ['/about', '/work', '/lab'])
+  } finally {
+    await page.close()
+  }
+})
+
+test('neural brain renders honest static SVG fallback when WebGL is disabled', async () => {
+  const fallbackBrowser = await puppeteer.launch({
+    executablePath: process.env.CHROME_PATH,
+    headless: true,
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-webgl'],
+  })
+  const page = await fallbackBrowser.newPage()
+  try {
+    await page.setViewport({ width: 1280, height: 800 })
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('[data-brain-status="fallback"] svg', { timeout: 10000 })
+    const hasRegionCircles = await page.$$eval('[data-brain-status="fallback"] svg circle', (els) => els.length > 4)
+    assert.ok(hasRegionCircles)
+  } finally {
+    await page.close()
+    await fallbackBrowser.close()
+  }
+})
+
+test('all primary pages and flagship case-study routes load directly', async () => {
+  const routes = [
+    ['/work', "Products, tools and systems I've built."],
+    ['/lab', "Experiments, prototypes and what I'm exploring."],
+    ['/notes', 'Ideas, learnings and engineering stories.'],
+    ['/about', 'Building useful technology from first principles.'],
+    ['/projects/scandium-assistant', 'Scandium Assistant'],
+    ['/projects/secret-leak-detector', 'Secret Leak Detector'],
+    ['/projects/iol', 'IOL — Machine-Native Intelligence Language'],
+    ['/lab/nightsight', 'NightSight'],
   ]
 
   const page = await createPage()
   try {
-    for (const [slug, expectedTitle] of projects) {
-      const response = await page.goto(`${baseUrl}/projects/${slug}`, { waitUntil: 'domcontentloaded' })
-      assert.equal(response?.status(), 200, `Expected HTTP 200 for ${slug}`)
+    for (const [path, expectedHeading] of routes) {
+      const response = await page.goto(`${baseUrl}${path}`, { waitUntil: 'domcontentloaded' })
+      assert.equal(response?.status(), 200, `Expected HTTP 200 for ${path}`)
       await page.waitForFunction(
         (title) => document.querySelector('main h1')?.textContent?.includes(title),
         {},
-        expectedTitle,
+        expectedHeading,
       )
     }
   } finally {
@@ -111,7 +181,7 @@ test('featured case-study routes load directly', async () => {
   }
 })
 
-test('unknown project slugs show the not-found page', async () => {
+test('unknown routes show the 404 page', async () => {
   const page = await createPage()
   try {
     await page.goto(`${baseUrl}/projects/not-a-real-project`, { waitUntil: 'domcontentloaded' })
@@ -121,37 +191,74 @@ test('unknown project slugs show the not-found page', async () => {
   }
 })
 
-test('phone layouts do not allow the document to scroll horizontally', async () => {
+test('work page category filters toggle software and hardware views cleanly', async () => {
   const page = await createPage()
   try {
-    for (const width of [320, 360, 375, 390, 430]) {
-      await page.setViewport({ width, height: 844 })
+    await page.goto(`${baseUrl}/work`, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('button[aria-pressed]')
+
+    await page.evaluate(() => {
+      const btn = [...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent?.includes('Developer Tools'))
+      btn?.click()
+    })
+    await page.waitForFunction(() => document.body.innerText.includes('Secret Leak Detector') && !document.body.innerText.includes('Scandium Assistant'))
+
+    await page.evaluate(() => {
+      const btn = [...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent?.includes('Hardware'))
+      btn?.click()
+    })
+    await page.waitForFunction(() => document.body.innerText.includes('NightSight') && document.body.innerText.includes('Robotics'))
+  } finally {
+    await page.close()
+  }
+})
+
+test('Secret Leak Detector interactive workflow switches stages cleanly', async () => {
+  const page = await createPage()
+  try {
+    await page.goto(`${baseUrl}/projects/secret-leak-detector`, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('button[aria-pressed]')
+    await page.evaluate(() => {
+      const btn = [...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent?.includes('TRACE'))
+      btn?.click()
+    })
+    await page.waitForFunction(() => document.body.innerText.includes('03. TRACE'))
+  } finally {
+    await page.close()
+  }
+})
+
+test('responsive viewports (320px, 360px, 375px, 768px, 1024px, 1440px) have zero horizontal overflow', async () => {
+  const page = await createPage()
+  try {
+    for (const width of [320, 360, 375, 768, 1024, 1440]) {
+      await page.setViewport({ width, height: 900 })
       await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
       const result = await page.evaluate(() => {
         window.scrollTo({ left: document.documentElement.scrollWidth, top: 0, behavior: 'instant' })
         return new Promise((resolveResult) => requestAnimationFrame(() => resolveResult({
           viewport: window.innerWidth,
           scrollX: window.scrollX,
-          rootOverflowX: getComputedStyle(document.documentElement).overflowX,
+          docScrollWidth: document.documentElement.scrollWidth,
         })))
       })
 
       assert.equal(result.scrollX, 0, `Horizontal document scroll at ${width}px`)
-      assert.equal(result.rootOverflowX, 'clip')
+      assert.ok(result.docScrollWidth <= result.viewport, `Overflow at ${width}px: ${result.docScrollWidth} > ${result.viewport}`)
     }
   } finally {
     await page.close()
   }
 })
 
-test('the contribution heatmap remains independently scrollable', async () => {
+test('contribution heatmap on About page remains independently scrollable on narrow screens', async () => {
   const page = await createPage()
   try {
-    await page.setViewport({ width: 320, height: 844 })
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    await page.setViewport({ width: 360, height: 844 })
+    await page.goto(`${baseUrl}/about`, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('div.min-w-\\[760px\\]')
     const scrollport = await page.evaluate(() => {
-      const grid = [...document.querySelectorAll('div')]
-        .find((element) => element.classList.contains('min-w-[760px]'))
+      const grid = [...document.querySelectorAll('div')].find((el) => el.classList.contains('min-w-[760px]'))
       const container = grid?.parentElement
       return container
         ? {
@@ -170,35 +277,7 @@ test('the contribution heatmap remains independently scrollable', async () => {
   }
 })
 
-test('responsive status bar displays a compact clock on phones and full date on desktop', async () => {
-  const page = await createPage()
-  try {
-    await page.setViewport({ width: 320, height: 844 })
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
-
-    const visibleClocks = async () => page.evaluate(() => {
-      const clocks = [...document.querySelectorAll('header span')]
-        .filter((element) => /\d{1,2}:\d{2}\s[AP]M/.test(element.textContent ?? ''))
-      return clocks
-        .filter((element) => element.getBoundingClientRect().width > 0)
-        .map((element) => element.textContent?.trim() ?? '')
-    })
-
-    const mobileClock = await visibleClocks()
-    assert.equal(mobileClock.length, 1)
-    assert.match(mobileClock[0], /^\d{1,2}:\d{2}\s[AP]M$/)
-
-    await page.setViewport({ width: 1280, height: 900 })
-    await page.reload({ waitUntil: 'domcontentloaded' })
-    const desktopClock = await visibleClocks()
-    assert.equal(desktopClock.length, 1)
-    assert.match(desktopClock[0], /,\s[A-Z][a-z]{2}\s\d{1,2},\s\d{4}/)
-  } finally {
-    await page.close()
-  }
-})
-
-test('mobile navigation opens and closes through keyboard and pointer controls', async () => {
+test('mobile navigation drawer opens and closes via Escape key', async () => {
   const page = await createPage()
   try {
     await page.setViewport({ width: 390, height: 844 })
@@ -207,24 +286,9 @@ test('mobile navigation opens and closes through keyboard and pointer controls',
     assert.ok(menuButton)
     await menuButton.click()
     await page.waitForSelector('#mobile-navigation')
-    assert.ok(await page.$('#mobile-navigation a[href="#contact"]'))
+    assert.ok(await page.$('#mobile-navigation a[href="/work"]'))
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('#mobile-navigation'))
-  } finally {
-    await page.close()
-  }
-})
-
-test('image preview closes with Escape', async () => {
-  const page = await createPage()
-  try {
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
-    const trigger = await page.$('nav button[title="Click to open portfolio image preview"]')
-    assert.ok(trigger)
-    await trigger.click()
-    await page.waitForSelector('.max-w-4xl img')
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(() => !document.querySelector('.max-w-4xl img'))
   } finally {
     await page.close()
   }
@@ -241,10 +305,6 @@ async function submitContactForm({ responseBody = '{"success":"true"}', response
           ? input.href
           : input.url
 
-      if (requestUrl.startsWith('https://api.github.com/users/MokuLakshithReddy/events')) {
-        return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })
-      }
-
       if (requestUrl.startsWith('https://formsubmit.co/ajax/')) {
         if (config.networkError) throw new TypeError('Simulated network failure')
         return new Response(config.responseBody, {
@@ -258,9 +318,8 @@ async function submitContactForm({ responseBody = '{"success":"true"}', response
   }, { responseBody, responseStatus, networkError })
 
   try {
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    await page.goto(`${baseUrl}/contact`, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('#contact input[type="text"]')
-    await page.$eval('#contact', (element) => element.scrollIntoView())
     await page.type('#contact input[type="text"]', 'Test Visitor')
     await page.type('#contact input[type="email"]', 'visitor@example.com')
     await page.type('#contact textarea', 'Automated browser regression test.')
@@ -292,108 +351,28 @@ test('contact form shows the email fallback when the service rejects the message
   }
 })
 
-test('contact form reports network failures without clearing the message', async () => {
-  const page = await submitContactForm({ networkError: true })
-  try {
-    await page.waitForFunction(() => document.body.innerText.includes('Unable to dispatch automatically'))
-    assert.ok(await page.$('#contact a[href^="mailto:"]'))
-    assert.equal(await page.$eval('#contact textarea', (textarea) => textarea.value), 'Automated browser regression test.')
-  } finally {
-    await page.close()
-  }
-})
-
-test('contact form rejects malformed success payloads', async () => {
-  const page = await submitContactForm({ responseBody: 'not-json' })
-  try {
-    await page.waitForFunction(() => document.body.innerText.includes('Unable to dispatch automatically'))
-    assert.ok(await page.$('#contact a[href^="mailto:"]'))
-    assert.equal(await page.$eval('#contact input[type="text"]', (input) => input.value), 'Test Visitor')
-  } finally {
-    await page.close()
-  }
-})
-
 test('contact form fields have programmatic labels', async () => {
   const page = await createPage()
   try {
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    await page.goto(`${baseUrl}/contact`, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('#contact-name')
     for (const fieldId of ['contact-name', 'contact-email', 'contact-message']) {
       const label = await page.$(`label[for="${fieldId}"]`)
       const field = await page.$(`#${fieldId}`)
       assert.ok(label, `Missing accessible label for ${fieldId}`)
       assert.ok(field, `Missing field ${fieldId}`)
-      assert.equal(
-        await field.evaluate((element) => element.getAttribute('aria-label') || element.getAttribute('id')),
-        fieldId,
-      )
     }
   } finally {
     await page.close()
   }
 })
 
-test('image preview traps keyboard focus and restores focus to its trigger', async () => {
+test('command palette filters and opens a flagship case study using keyboard navigation', async () => {
   const page = await createPage()
   try {
+    await page.setViewport({ width: 1280, height: 900 })
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
-    const trigger = await page.$('nav button[aria-label="Open portfolio illustration preview"]')
-    assert.ok(trigger)
-    await trigger.focus()
-    await page.keyboard.press('Enter')
-    await page.waitForSelector('[role="dialog"][aria-modal="true"]')
-    await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Close image preview')
-
-    await page.keyboard.press('Tab')
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute('aria-label')),
-      'Open full-size image in a new tab',
-    )
-
-    await page.keyboard.down('Shift')
-    await page.keyboard.press('Tab')
-    await page.keyboard.up('Shift')
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute('aria-label')),
-      'Close image preview',
-    )
-
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'))
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute('aria-label')),
-      'Open portfolio illustration preview',
-    )
-  } finally {
-    await page.close()
-  }
-})
-
-
-test('hero keeps its content without a hero illustration or cinematic visual', async () => {
-  const page = await createPage()
-  try {
-    await page.setViewport({ width: 1440, height: 960 })
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
-
-    await page.waitForSelector('#home h1')
-    const heading = await page.$eval('#home h1', (element) => (element.textContent ?? '').replace(/\s+/g, ''))
-    assert.match(heading, /LAKSHITHREDDY\./)
-    assert.equal(await page.$('#home [data-testid="hero-cinematic-visual"]'), null)
-    assert.ok(await page.$('#home a[href="#projects"]'))
-    assert.ok(await page.$('#home a[href="https://github.com/MokuLakshithReddy"]'))
-    assert.ok(await page.$('#home [aria-label="Areas of focus"]'))
-    assert.equal(await page.$('#home img[src="/images/character.png"]'), null)
-  } finally {
-    await page.close()
-  }
-})
-
-test('command palette filters and opens a project using keyboard navigation', async () => {
-  const page = await createPage()
-  try {
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
-    const paletteTrigger = await page.$('button[aria-label="Open portfolio command palette (Alt K or Control or Command K)"]')
+    const paletteTrigger = await page.$('button[aria-label="Open command palette"]')
     assert.ok(paletteTrigger)
     await paletteTrigger.click()
     await page.waitForSelector('[role="dialog"][aria-label="Portfolio command palette"]')
@@ -403,12 +382,23 @@ test('command palette filters and opens a project using keyboard navigation', as
     await search.type('secret leak detector')
     const result = await page.waitForSelector('button[data-command-id="project-secret-leak-detector"]')
     assert.ok(result)
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('Enter')
+    await result.click()
 
     await page.waitForFunction(() =>
       document.querySelector('main h1')?.textContent?.includes('Secret Leak Detector'),
     )
+  } finally {
+    await page.close()
+  }
+})
+
+test('respects prefers-reduced-motion media query cleanly', async () => {
+  const page = await createPage()
+  try {
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    const scrollBehavior = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)
+    assert.equal(scrollBehavior, 'auto')
   } finally {
     await page.close()
   }

@@ -1,99 +1,117 @@
 @import "tailwindcss";
 
-@theme {
-  --font-anton: 'Anton', sans-serif;
-  --font-mono: 'Space Mono', 'IBM Plex Mono', monospace;
-  --font-hand: 'Caveat', 'Kalam', cursive;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --color-paper: #F5EFEB;
-  --color-paper-light: #F7F0E3;
-  --color-paper-dark: #ECE3D4;
-  --color-electric: #0755F5;
-  --color-accent-yellow: #FFB600;
+@layer base {
+  :root {
+    --bg-primary: #000000;
+    --bg-secondary: #05080f;
+    --bg-card: #080d16;
+    --bg-elevated: #0f1726;
+    --accent-primary: #387bff;
+    --accent-secondary: #67c3ff;
+    --accent-violet: #a78bfa;
+    --accent-amber: #ffb156;
+    --text-primary: #f4f7fc;
+    --text-secondary: #aab5c4;
+    --text-muted: #77869a;
+    --border-subtle: rgba(168, 219, 255, 0.14);
+  }
+
+  html {
+    background-color: #000000;
+    color: #f4f7fc;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #000000;
+    color: #f4f7fc;
+    margin: 0;
+    padding: 0;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background: rgba(56, 123, 255, 0.34);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid #67c3ff;
+    outline-offset: 2px;
+  }
 }
 
-:root {
-  color-scheme: light;
-  scroll-behavior: smooth;
-  scroll-padding-top: 6rem;
-}
-
-html, body {
-  margin: 0;
-  padding: 0;
-  background-color: #F4ECE1;
-  color: #111111;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  min-height: 100vh;
-}
-
-#root {
-  min-height: 100vh;
-  width: 100%;
-}
-
-.font-anton {
-  font-family: 'Anton', sans-serif;
+.font-display {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
 }
 
 .font-mono-tech {
-  font-family: 'Space Mono', 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-.font-handwriting {
-  font-family: 'Caveat', cursive;
-}
-
-.font-kalam {
-  font-family: 'Kalam', cursive;
-}
-
-:where(a, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid #0755F5;
-  outline-offset: 4px;
-}
-
-::selection {
-  color: #FFFFFF;
-  background: #0755F5;
-}
-
-/* Paper grain overlay */
-.paper-texture {
-  background-color: #F5EFEB;
+/* Subtle architectural grid and neural backdrop helpers */
+.neural-backdrop {
+  background-color: #000000;
   background-image:
-    radial-gradient(at 10% 20%, rgba(245, 235, 220, 0.9) 0px, transparent 50%),
-    radial-gradient(at 90% 10%, rgba(240, 230, 215, 0.9) 0px, transparent 50%),
-    radial-gradient(at 50% 80%, rgba(242, 232, 218, 0.8) 0px, transparent 50%);
+    radial-gradient(ellipse 68% 58% at 64% 48%, rgba(56, 123, 255, 0.14) 0%, rgba(16, 26, 48, 0.08) 42%, rgba(0, 0, 0, 0) 74%),
+    radial-gradient(ellipse 36% 36% at 74% 38%, rgba(138, 92, 255, 0.09) 0%, rgba(0, 0, 0, 0) 68%),
+    radial-gradient(circle at 69% 56%, rgba(255, 177, 86, 0.05) 0%, rgba(0, 0, 0, 0) 45%);
 }
 
-@keyframes sketch-float {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(0, -7px, 0) rotate(1deg); }
+.engineering-grid {
+  background-image:
+    linear-gradient(to right, rgba(168, 219, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 219, 255, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
-@keyframes sketch-wiggle {
-  0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(2deg); }
+.lab-dot-matrix {
+  background-image: radial-gradient(rgba(103, 195, 255, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
-.animate-sketch-float {
-  animation: sketch-float 6.5s ease-in-out infinite;
+.neural-glass-panel {
+  background: linear-gradient(155deg, rgba(10, 15, 25, 0.86) 0%, rgba(5, 8, 14, 0.82) 100%);
+  border: 1px solid rgba(136, 184, 255, 0.22);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
-.animate-sketch-wiggle {
-  animation: sketch-wiggle 5s ease-in-out infinite;
+/* Custom subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+::-webkit-scrollbar-thumb {
+  background: #172133;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2b3f63;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  html {
     scroll-behavior: auto;
   }
-
   *,
   *::before,
   *::after {
-    scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

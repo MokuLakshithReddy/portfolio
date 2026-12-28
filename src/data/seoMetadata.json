@@ -1,32 +1,89 @@
 [
   {
+    "path": "/work",
+    "title": "Work — Lakshith Reddy",
+    "description": "Products, developer tools, and experimental engineering systems built by Lakshith Reddy."
+  },
+  {
+    "path": "/lab",
+    "title": "The Engineering Lab — Lakshith Reddy",
+    "description": "Hands-on hardware, robotics, computer vision, and Physical AI prototypes and explorations."
+  },
+  {
+    "path": "/notes",
+    "title": "Build Notes — Lakshith Reddy",
+    "description": "Engineering journal covering AI systems, product thinking, experiments, and lessons learned."
+  },
+  {
+    "path": "/about",
+    "title": "About — Lakshith Reddy",
+    "description": "Background, engineering principles, education, and open-source activity of Lakshith Reddy."
+  },
+  {
+    "path": "/contact",
+    "title": "Contact — Lakshith Reddy",
+    "description": "Get in touch with Lakshith Reddy regarding AI products, software engineering, and research collaborations."
+  },
+  {
+    "slug": "scandium-assistant",
+    "path": "/projects/scandium-assistant",
+    "title": "Scandium Assistant — Lakshith Reddy",
+    "description": "A local-first desktop AI assistant combining dual-channel audio, screen perception, and private credential storage."
+  },
+  {
     "slug": "secret-leak-detector",
+    "path": "/projects/secret-leak-detector",
     "title": "Secret Leak Detector — Lakshith Reddy",
-    "description": "A developer security tool for context-aware credential detection, Git exposure analysis, and controlled remediation."
+    "description": "A developer security tool built around a DETECT -> PROVE -> TRACE -> FIX -> RESCAN workflow."
+  },
+  {
+    "slug": "iol",
+    "path": "/projects/iol",
+    "title": "IOL — Machine-Native Intelligence Language | Lakshith Reddy",
+    "description": "Experimental programming language design combining a typed .ai IR, deterministic binary container, and capability-verified VM."
   },
   {
     "slug": "local-ai-execution-agent",
+    "path": "/projects/local-ai-execution-agent",
     "title": "Local AI Execution Agent — Lakshith Reddy",
     "description": "A local-first AI execution framework with bounded tools, human approval, isolated execution, and independent verification."
   },
   {
     "slug": "thinkmate",
+    "path": "/projects/thinkmate",
     "title": "ThinkMate — AI Thinking Partner | Lakshith Reddy",
     "description": "A structured AI thinking workspace for framing complex problems, exploring alternatives, and preserving evidence-backed decisions."
   },
   {
-    "slug": "cluely-copilot",
-    "title": "Cluely Copilot — Desktop AI Assistant | Lakshith Reddy",
-    "description": "A desktop AI assistant combining screen perception, conversation intelligence, speech transcription, and knowledge retrieval."
-  },
-  {
     "slug": "autonomous-ai-coding-orchestrator",
+    "path": "/projects/autonomous-ai-coding-orchestrator",
     "title": "Autonomous AI Coding Orchestrator — Lakshith Reddy",
     "description": "An experimental closed-loop coding system connecting an LLM planner, coding agent, isolated worktree, and independent verifier."
   },
   {
     "slug": "bluecarbon-registry",
+    "path": "/projects/bluecarbon-registry",
     "title": "BlueCarbon Registry — Lakshith Reddy",
     "description": "A research prototype for blue-carbon monitoring, reporting, and verification with geospatial validation and cryptographic evidence."
+  },
+  {
+    "path": "/lab/nightsight",
+    "title": "NightSight — Engineering Lab | Lakshith Reddy",
+    "description": "Smart visor exploration focused on improving visibility in difficult low-light conditions."
+  },
+  {
+    "path": "/lab/robotics",
+    "title": "Robotics — Engineering Lab | Lakshith Reddy",
+    "description": "Mobile-controlled robot experiments involving hardware, sensors, and deterministic movement."
+  },
+  {
+    "path": "/lab/smart-object-detection",
+    "title": "Smart Object Detection — Engineering Lab | Lakshith Reddy",
+    "description": "Computer vision experiments connecting real-time detection feeds with physical-world responses."
+  },
+  {
+    "path": "/lab/physical-ai",
+    "title": "Physical AI — Engineering Lab | Lakshith Reddy",
+    "description": "Simulation and robotics exploration connecting perception, bounded policies, and physical safety."
   }
 ]

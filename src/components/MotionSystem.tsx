@@ -14,15 +14,15 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
   className,
   delay = 0,
-  distance = 22,
-  amount = 0.12,
+  distance = 18,
+  amount = 0.08,
 }) => (
   <motion.div
     className={className}
     initial={{ opacity: 0, y: distance }}
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true, amount }}
-    transition={{ duration: 0.58, delay, ease: [0.22, 1, 0.36, 1] }}
+    transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
   >
     {children}
   </motion.div>
@@ -33,7 +33,7 @@ export const ScrollProgress: React.FC = () => {
   const [showBackToTop, setShowBackToTop] = useState(false)
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
-    setShowBackToTop(latest > 520)
+    setShowBackToTop(latest > 920)
   })
 
   const scrollToTop = () => {
@@ -47,7 +47,7 @@ export const ScrollProgress: React.FC = () => {
     <>
       <motion.div
         aria-hidden="true"
-        className="fixed left-0 top-0 z-[100] h-[3px] w-full origin-left bg-[#0755F5]"
+        className="fixed left-0 top-0 z-[100] h-[2px] w-full origin-left bg-[#387BFF]"
         style={{ scaleX: scrollYProgress, transformOrigin: '0% 50%' }}
       />
 
@@ -58,15 +58,15 @@ export const ScrollProgress: React.FC = () => {
             aria-label="Back to top"
             title="Back to top"
             onClick={scrollToTop}
-            initial={{ opacity: 0, y: 12, scale: 0.88 }}
+            initial={{ opacity: 0, y: 12, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.9 }}
+            exit={{ opacity: 0, y: 8, scale: 0.92 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            whileHover={{ y: -3 }}
-            whileTap={{ scale: 0.94 }}
-            className="fixed bottom-5 right-5 z-[90] inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#111111]/20 bg-[#FAF5EC] text-[#0755F5] shadow-lg transition-colors hover:bg-[#0755F5] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0755F5]"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.95 }}
+            className="fixed bottom-16 right-5 z-[90] inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#AAB5C4]/20 bg-[#080C14]/95 text-[#56A5FF] shadow-lg backdrop-blur-sm transition-colors hover:border-[#387BFF] hover:bg-[#387BFF] hover:text-white cursor-pointer sm:bottom-20"
           >
-            <ArrowUp className="h-5 w-5" />
+            <ArrowUp className="h-4 w-4" />
           </motion.button>
         )}
       </AnimatePresence>
