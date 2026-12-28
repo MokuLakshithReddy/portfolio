@@ -16,25 +16,29 @@ import {
   disposeBrainShaders,
   REGION_INDEX,
 } from './brainShaders'
+import { sampleCameraTimeline } from './brainCameraRig'
 import { BrainFallbackSvg } from './BrainFallbackSvg'
 
 interface NeuralBrainCanvasProps {
   activeRegion: BrainRegionId | null
   hoveredRegion: BrainRegionId | null
+  scrollStageRegion?: BrainRegionId | null
   scrollProgressRef?: React.MutableRefObject<number>
+  scrollTimelineRef?: React.MutableRefObject<number>
   onHoverRegion: (id: BrainRegionId | null) => void
   onSelectRegion: (id: BrainRegionId | null) => void
   onBlueprintReady?: (blueprint: ProjectedBrainBlueprint) => void
 }
 
-// Left-lateral 3/4 view matching reference silhouette: Frontal lobe left, Cerebellum+Brainstem clearly visible below
 const DEFAULT_CAMERA_POS = new THREE.Vector3(-3.45, 0.32, 1.55)
 const DEFAULT_LOOK_AT = new THREE.Vector3(0.0, -0.08, 0.02)
 
 export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
   activeRegion,
   hoveredRegion,
+  scrollStageRegion = null,
   scrollProgressRef,
+  scrollTimelineRef,
   onHoverRegion,
   onSelectRegion,
   onBlueprintReady,
@@ -45,24 +49,27 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
   // Refs avoid tearing down WebGL context when React selection/hover props change
   const activeRegionRef = useRef<BrainRegionId | null>(activeRegion)
   const hoveredRegionRef = useRef<BrainRegionId | null>(hoveredRegion)
+  const scrollStageRegionRef = useRef<BrainRegionId | null>(scrollStageRegion)
   const onHoverRef = useRef(onHoverRegion)
   const onSelectRef = useRef(onSelectRegion)
   const onBlueprintReadyRef = useRef(onBlueprintReady)
 
   activeRegionRef.current = activeRegion
   hoveredRegionRef.current = hoveredRegion
+  scrollStageRegionRef.current = scrollStageRegion
   onHoverRef.current = onHoverRegion
   onSelectRef.current = onSelectRegion
   onBlueprintReadyRef.current = onBlueprintReady
 
   const pulseTriggerTimeRef = useRef<number>(-10)
   const prevActiveRef = useRef<BrainRegionId | null>(null)
+  const effectivePulseTarget = activeRegion ?? scrollStageRegion
   useEffect(() => {
-    if (activeRegion && activeRegion !== prevActiveRef.current) {
+    if (effectivePulseTarget && effectivePulseTarget !== prevActiveRef.current) {
       pulseTriggerTimeRef.current = -999 // Sentinel picked up inside frame loop using timer.getElapsed()
     }
-    prevActiveRef.current = activeRegion
-  }, [activeRegion])
+    prevActiveRef.current = effectivePulseTarget
+  }, [effectivePulseTarget])
 
   useEffect(() => {
     const container = containerRef.current
@@ -414,7 +421,8 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
     const renderFrame = (dt: number, elapsed: number) => {
       if (!renderer || !builtBrain) return
 
-      const currentFocus = hoveredRegionRef.current ?? activeRegionRef.current
+      const currentFocus =
+        hoveredRegionRef.current ?? activeRegionRef.current ?? scrollStageRegionRef.current
       const focusIdx = currentFocus ? REGION_INDEX[currentFocus] : -1
 
       if (pulseTriggerTimeRef.current === -999) {
@@ -423,13 +431,20 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
       }
 
       // Smoothly transition animation intensities across 6 states
-      const targetHover = isPointerInside ? 1.0 : currentFocus ? 0.45 : 0.0
+      const targetHover = isPointerInside ? 1.0 : currentFocus ? 0.5 : 0.0
       hoverIntensity = THREE.MathUtils.lerp(hoverIntensity, targetHover, 1 - Math.exp(-5.5 * dt))
 
       pointerSmooth.lerp(pointerTarget, 1 - Math.exp(-4.5 * dt))
 
-      // Camera target transition (Idle vs Selected Region Focus)
+      // Camera State Priority:
+      // 1. Direct user region click focus
+      // 2. Scroll stage timeline choreography (Hero -> Think -> Build -> Create -> Learn -> Experiment -> Neutral)
+      // 3. Hero initial 3/4 default pose
+      const scrollT = scrollTimelineRef?.current ?? 0
       const selectedRegionSpec = activeRegionRef.current ? BRAIN_REGION_MAP[activeRegionRef.current] : null
+      let targetFov = 36
+      let targetBrainScale = 1.0
+
       if (selectedRegionSpec) {
         targetCameraPos
           .set(
@@ -443,6 +458,13 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
           selectedRegionSpec.cameraOffset.lookAt[1],
           selectedRegionSpec.cameraOffset.lookAt[2],
         )
+        targetFov = 33.5
+        targetBrainScale = 1.04
+      } else if (scrollT > 0.002) {
+        const sampled = sampleCameraTimeline(scrollT, targetCameraPos, targetLookAt)
+        targetCameraPos.multiplyScalar(scaleDist)
+        targetFov = sampled.fov
+        targetBrainScale = sampled.brainScale
       } else {
         targetCameraPos.copy(DEFAULT_CAMERA_POS).multiplyScalar(scaleDist)
         targetLookAt.copy(DEFAULT_LOOK_AT)
@@ -457,6 +479,10 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
       camera.position.lerp(targetCameraPos, camAlpha)
       currentLookAt.lerp(targetLookAt, camAlpha)
       camera.lookAt(currentLookAt)
+      if (Math.abs(camera.fov - targetFov) > 0.02) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, camAlpha)
+        camera.updateProjectionMatrix()
+      }
 
       // Progressive neural reveal wave on first activation
       if (!prefersReduced && revealProgress < 1) {
@@ -482,11 +508,11 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
         }
       }
 
-      // Subtle anatomical float, drag orbit, pointer tilt, and optional GSAP scroll influence
-      const scrollRot = (scrollProgressRef?.current ?? 0) * Math.PI * 0.45
+      // Subtle anatomical float, drag orbit, pointer tilt, and smooth scale interpolation
+      const legacyExploreRot = (scrollProgressRef?.current ?? 0) * Math.PI * 0.35
       if (!prefersReduced) {
-        const idleSpin = Math.sin(elapsed * 0.22) * 0.09
-        const baseRotY = -0.14 + idleSpin + pointerSmooth.x * 0.14 + scrollRot + dragYaw
+        const idleSpin = Math.sin(elapsed * 0.22) * (scrollT > 0.02 ? 0.04 : 0.09)
+        const baseRotY = -0.14 + idleSpin + pointerSmooth.x * 0.14 + legacyExploreRot + dragYaw
         const baseRotX = 0.06 - pointerSmooth.y * 0.08 + dragPitch
         builtBrain.rootGroup.rotation.y = THREE.MathUtils.lerp(
           builtBrain.rootGroup.rotation.y,
@@ -498,13 +524,20 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
           baseRotX,
           1 - Math.exp(-4.5 * dt),
         )
-        builtBrain.rootGroup.position.y = Math.sin(elapsed * 0.85) * 0.032
+        builtBrain.rootGroup.position.y = Math.sin(elapsed * 0.85) * 0.03
+        const nextScale = THREE.MathUtils.lerp(
+          builtBrain.rootGroup.scale.x,
+          targetBrainScale,
+          camAlpha,
+        )
+        builtBrain.rootGroup.scale.setScalar(nextScale)
         builtBrain.orbitalGroup.rotation.y = elapsed * 0.06
         builtBrain.orbitalGroup.rotation.z = Math.sin(elapsed * 0.35) * 0.04
-        builtBrain.ambientGroup.rotation.y = -elapsed * 0.025
+        builtBrain.ambientGroup.rotation.y = -elapsed * 0.025 + pointerSmooth.x * 0.05
       } else {
-        builtBrain.rootGroup.rotation.set(0.06, -0.14 + scrollRot, 0)
+        builtBrain.rootGroup.rotation.set(0.06, -0.14 + legacyExploreRot, 0)
         builtBrain.rootGroup.position.y = 0
+        builtBrain.rootGroup.scale.setScalar(targetBrainScale)
       }
 
       // Synchronize shared uniforms without reallocating materials

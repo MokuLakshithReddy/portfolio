@@ -51,7 +51,7 @@ export const EngineeringApproachSection: React.FC = () => {
     <section
       id="approach"
       ref={sectionRef}
-      className="border-t border-white/[0.08] bg-[#03050A] py-20 sm:py-24"
+      className="border-t border-white/[0.08] bg-black py-20 sm:py-24"
     >
       <ScrollReveal className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12" amount={0.08}>
         <SectionHeading

@@ -555,6 +555,28 @@ export function buildNeuralBrainFromParts(
     depthWrite: false,
   })
   ambientGroup.add(new THREE.Points(ambPtsGeo, ambPtsMat))
+
+  // Layer 6C: Restrained outer floating particle dust mostly outside brain perimeter
+  const outerDustCount = isMobile ? 40 : 88
+  const dustPos = new Float32Array(outerDustCount * 3)
+  for (let i = 0; i < outerDustCount; i++) {
+    const theta = rng() * Math.PI * 2
+    const phi = Math.acos(2 * rng() - 1)
+    const r = 1.65 + rng() * 1.45
+    dustPos[i * 3] = r * Math.sin(phi) * Math.cos(theta) * 1.25
+    dustPos[i * 3 + 1] = r * Math.cos(phi) * 0.92
+    dustPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) * 1.1
+  }
+  const dustGeo = new THREE.BufferGeometry()
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3))
+  const dustMat = new THREE.PointsMaterial({
+    color: 0x9bd6ff,
+    size: 0.022,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+  })
+  ambientGroup.add(new THREE.Points(dustGeo, dustMat))
   rootGroup.add(ambientGroup)
 
   // Raycast invisible spherical interaction proxies centered on the 5 portfolio brain regions

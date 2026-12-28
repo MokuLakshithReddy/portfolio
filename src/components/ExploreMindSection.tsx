@@ -71,7 +71,7 @@ export const ExploreMindSection: React.FC<ExploreMindSectionProps> = ({
       className="relative bg-black pb-16 pt-4 sm:pb-20"
     >
       <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-10">
-        <div className="rounded-2xl border border-white/[0.1] bg-[#04060B]/95 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.8)] sm:p-7">
+        <div className="rounded-2xl border border-white/[0.1] bg-black p-5 shadow-[0_24px_60px_rgba(0,0,0,0.8)] sm:p-7">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
             {/* Sticky Left Editorial Intro within Natural Scroll Frame */}
             <div className="flex flex-col justify-between lg:col-span-3 lg:sticky lg:top-24 lg:self-start">

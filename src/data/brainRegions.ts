@@ -280,3 +280,125 @@ export const DIMENSION_CARDS: DimensionCardSpec[] = [
     secondaryHex: '#FFB156',
   },
 ]
+
+export interface ScrollStageSpec {
+  id: BrainRegionId
+  index: string
+  stageLabel: string
+  headline: string
+  categoryLabel: string
+  tagline: string
+  summary: string
+  points: string[]
+  featuredItems: { label: string; note?: string; to: string }[]
+  accentHex: string
+  metaphorNote?: string
+}
+
+export const SCROLL_STAGES: ScrollStageSpec[] = [
+  {
+    id: 'think',
+    index: '01',
+    stageLabel: '01 / THINK',
+    headline: 'The mind begins with an idea.',
+    categoryLabel: 'PRODUCT THINKING',
+    tagline: 'Ideas. Strategy. Innovation.',
+    summary:
+      'Identifying user friction, framing clear problem boundaries, and shaping ambitious concepts into practical software products.',
+    points: [
+      'Product thinking & problem framing before code',
+      'Trade-off & workflow decision strategy',
+      'End-to-end execution from prototype to release',
+    ],
+    featuredItems: [
+      { label: 'Scandium Assistant', note: 'AI Product', to: '/projects/scandium-assistant' },
+      { label: 'ThinkMate', note: 'Decision Workspace', to: '/projects/thinkmate' },
+    ],
+    accentHex: '#67C3FF',
+  },
+  {
+    id: 'build',
+    index: '02',
+    stageLabel: '02 / BUILD',
+    headline: 'Turning ideas into functioning systems.',
+    categoryLabel: 'ENGINEERING & EXECUTION',
+    tagline: 'Build. Optimize. Scale.',
+    summary:
+      'Translating product intent into tested architectures, static/AST security tooling, deterministic compilers, and reliable runtimes.',
+    points: [
+      'Systems architecture & verification-first workflows',
+      'Security boundaries & fail-closed pre-commit scanning',
+      'Compiler IR & fuel-bounded VM execution',
+    ],
+    featuredItems: [
+      { label: 'Scandium Assistant', note: 'Electron + Ollama', to: '/projects/scandium-assistant' },
+      { label: 'Secret Leak Detector', note: 'DETECT → RESCAN', to: '/projects/secret-leak-detector' },
+      { label: 'IOL Language & Runtime', note: 'Rust + .ai IR', to: '/projects/iol' },
+    ],
+    accentHex: '#387BFF',
+  },
+  {
+    id: 'create',
+    index: '03',
+    stageLabel: '03 / CREATE',
+    headline: "Exploring what hasn't been built yet.",
+    categoryLabel: 'CREATIVITY & INNOVATION',
+    tagline: 'Design. Explore. Imagine.',
+    summary:
+      'Blending restrained editorial UI, spatial metaphors, and visual experimentation to make complex technical systems intuitive.',
+    points: [
+      'UI/UX craft & interactive architectural storytelling',
+      'Visual experimentation & motion choreography',
+      'Creative problem-solving across software and hardware',
+    ],
+    featuredItems: [
+      { label: 'Work Showcase', note: 'All Builds', to: '/work' },
+      { label: 'Engineering Lab', note: 'Visual & Hardware', to: '/lab' },
+    ],
+    accentHex: '#A78BFA',
+    metaphorNote: 'Creative portfolio metaphor — not a literal neuroscience claim.',
+  },
+  {
+    id: 'learn',
+    index: '04',
+    stageLabel: '04 / LEARN',
+    headline: 'Every experiment leaves knowledge behind.',
+    categoryLabel: 'KNOWLEDGE & LEARNING',
+    tagline: 'Learn. Improve. Grow.',
+    summary:
+      'Undergraduate research in AI & ML at Malla Reddy Vishwavidyapeeth (2029), documented retrospectives, and continuous systems learning.',
+    points: [
+      'B.Tech AI & ML foundations (expected graduation 2029)',
+      'Honest technical retrospectives & limitation tracking',
+      'Open-source collaboration & build timeline',
+    ],
+    featuredItems: [
+      { label: 'Build Notes', note: 'Technical Journal', to: '/notes' },
+      { label: 'About & Education', note: 'Background', to: '/about' },
+    ],
+    accentHex: '#FFB156',
+  },
+  {
+    id: 'experiment',
+    index: '05',
+    stageLabel: '05 / EXPERIMENT',
+    headline: 'Curiosity goes beyond the screen.',
+    categoryLabel: 'EXPERIMENTS & DISCOVERY',
+    tagline: 'Prototype. Test. Discover.',
+    summary:
+      'Hands-on exploration across low-light optics, mobile-controlled robotics, real-time computer vision, and Physical AI simulation.',
+    points: [
+      'NightSight smart visor — Prototype',
+      'Mobile-controlled Robotics — Prototype',
+      'Smart Object Detection & Physical AI — Exploring / Testing',
+    ],
+    featuredItems: [
+      { label: 'NightSight', note: 'Prototype', to: '/lab/nightsight' },
+      { label: 'Robotics', note: 'Prototype', to: '/lab/robotics' },
+      { label: 'Smart Object Detection', note: 'Testing', to: '/lab/smart-object-detection' },
+      { label: 'Physical AI', note: 'Exploring', to: '/lab/physical-ai' },
+    ],
+    accentHex: '#56A5FF',
+  },
+]
+

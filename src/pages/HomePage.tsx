@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Layout } from '../components/Layout'
-import { HeroNeuralSection } from '../components/HeroNeuralSection'
+import { HomeNeuralExperience } from '../components/HomeNeuralExperience'
 import { ExploreMindSection } from '../components/ExploreMindSection'
 import { SectionHeading } from '../components/SectionHeading'
 import { ProjectCard } from '../components/ProjectCard'
@@ -33,17 +33,16 @@ export const HomePage: React.FC = () => {
 
   return (
     <Layout>
-      {/* SECTION B — MAIN INTERACTIVE NEURAL BRAIN HERO */}
-      <HeroNeuralSection
+      {/* PERSISTENT 3D NEURAL EXPERIENCE (HERO + 5 CINEMATIC SCROLL STAGES) */}
+      <HomeNeuralExperience
         activeRegion={activeRegion}
         hoveredRegion={hoveredRegion}
-        scrollProgressRef={scrollProgressRef}
         onHoverRegion={setHoveredRegion}
         onSelectRegion={setActiveRegion}
         onBlueprintReady={setBlueprint}
       />
 
-      {/* PART 9 & 10 — EXPLORE MY MIND: THREE DIMENSIONS. ONE MIND. */}
+      {/* SECONDARY DIMENSION NAVIGATION: THINK / BUILD / CREATE */}
       <ExploreMindSection blueprint={blueprint} scrollProgressRef={scrollProgressRef} />
 
       {/* SECTION 3 — SELECTED WORK */}
@@ -56,7 +55,7 @@ export const HomePage: React.FC = () => {
             action={
               <Link
                 to="/work"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.18] bg-[#080C14] px-4 py-2 font-mono-tech text-[12px] font-medium text-[#F4F7FC] transition-colors hover:border-[#387BFF] hover:text-[#67C3FF] no-underline"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.18] bg-black px-4 py-2 font-mono-tech text-[12px] font-medium text-[#F4F7FC] transition-colors hover:border-[#387BFF] hover:text-[#67C3FF] no-underline"
               >
                 <span>View All Work</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -85,7 +84,7 @@ export const HomePage: React.FC = () => {
             action={
               <Link
                 to="/lab"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.18] bg-[#080C14] px-4 py-2 font-mono-tech text-[12px] font-medium text-[#F4F7FC] transition-colors hover:border-[#387BFF] hover:text-[#67C3FF] no-underline"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.18] bg-black px-4 py-2 font-mono-tech text-[12px] font-medium text-[#F4F7FC] transition-colors hover:border-[#387BFF] hover:text-[#67C3FF] no-underline"
               >
                 <span>Explore The Lab</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -105,7 +104,7 @@ export const HomePage: React.FC = () => {
       <NotesSection />
 
       {/* SECTION 7 — PERSONAL PHILOSOPHY */}
-      <section className="border-t border-white/[0.08] bg-black neural-backdrop py-20 sm:py-28">
+      <section className="border-t border-white/[0.08] bg-black py-20 sm:py-28">
         <ScrollReveal className="mx-auto max-w-5xl px-5 text-center sm:px-8 lg:px-12" amount={0.1}>
           <div className="mb-4 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.2em] text-[#67C3FF]">
             05 // Personal Philosophy
@@ -133,7 +132,7 @@ export const HomePage: React.FC = () => {
             </Link>
             <Link
               to="/about"
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-white/[0.22] bg-[#080C14] px-6 py-3 font-mono-tech text-[12.5px] font-semibold uppercase tracking-wider text-[#F4F7FC] transition-colors hover:border-[#387BFF] hover:text-[#67C3FF] no-underline"
+              className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-white/[0.22] bg-black px-6 py-3 font-mono-tech text-[12.5px] font-semibold uppercase tracking-wider text-[#F4F7FC] transition-colors hover:border-[#387BFF] hover:text-[#67C3FF] no-underline"
             >
               <span>About Lakshith</span>
             </Link>

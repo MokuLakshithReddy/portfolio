@@ -158,7 +158,7 @@ export const GitHubContributions: React.FC = () => {
 
       {hoveredDay && (
         <div
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded border border-[#AAB5C4]/25 bg-[#0B0F16] px-2.5 py-1.5 font-mono-tech text-[11px] text-[#F1F3F6] shadow-xl"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded border border-white/20 bg-black px-2.5 py-1.5 font-mono-tech text-[11px] text-[#F4F7FC] shadow-xl"
           style={{ left: hoveredDay.x, top: hoveredDay.y - 8 }}
         >
           <span className="font-semibold text-[#56A5FF]">{hoveredDay.day.contributionCount} contributions</span> on{' '}

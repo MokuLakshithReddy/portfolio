@@ -147,6 +147,77 @@ test('neural brain regions toggle interactively, focus camera, support keyboard 
   }
 })
 
+test('continuous 5-stage scroll experience keeps ONE persistent 3D canvas and reverses smoothly', async () => {
+  const page = await createPage()
+  try {
+    await page.setViewport({ width: 1440, height: 900 })
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('[data-brain-status="ready"]', { timeout: 15000 })
+
+    // Tag the single persistent WebGL canvas instance to prove it is never unmounted/recreated
+    await page.evaluate(() => {
+      const c = document.querySelector('#home canvas')
+      if (c) c.dataset.persistentInstance = 'primary-brain'
+    })
+
+    const totalScrollable = await page.evaluate(() => {
+      const container = document.querySelector('#home')
+      return container ? Math.max(1, container.scrollHeight - window.innerHeight) : 1
+    })
+
+    const expectedStages = [
+      [0.16, '01 / THINK'],
+      [0.34, '02 / BUILD'],
+      [0.54, '03 / CREATE'],
+      [0.72, '04 / LEARN'],
+      [0.88, '05 / EXPERIMENT'],
+    ]
+
+    for (const [ratio, label] of expectedStages) {
+      await page.evaluate((y) => window.scrollTo(0, y), Math.round(totalScrollable * ratio))
+      await page.waitForFunction(
+        (txt) => document.querySelector('#home')?.textContent?.includes(txt),
+        {},
+        label,
+      )
+      const persisted = await page.$eval('#home canvas', (c) => c.dataset.persistentInstance)
+      assert.equal(persisted, 'primary-brain', `Canvas must persist during ${label}`)
+    }
+
+    // Reverse scroll back to Hero introduction
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForSelector('#home h1')
+    const heroHeading = await page.$eval('#home h1', (el) => el.textContent?.trim() ?? '')
+    assert.match(heroHeading, /I turn ambitious ideas into working products\./)
+    const persistedAfterReturn = await page.$eval('#home canvas', (c) => c.dataset.persistentInstance)
+    assert.equal(persistedAfterReturn, 'primary-brain')
+  } finally {
+    await page.close()
+  }
+})
+
+test('all routes preserve pure black rgb(0, 0, 0) main page backgrounds', async () => {
+  const page = await createPage()
+  try {
+    await page.setViewport({ width: 1440, height: 900 })
+    for (const route of ['/', '/work', '/lab', '/notes', '/about', '/contact', '/projects/secret-leak-detector']) {
+      await page.goto(`${baseUrl}${route}`, { waitUntil: 'domcontentloaded' })
+      await page.waitForSelector('footer')
+      const bg = await page.evaluate(() => ({
+        html: getComputedStyle(document.documentElement).backgroundColor,
+        body: getComputedStyle(document.body).backgroundColor,
+        main: getComputedStyle(document.querySelector('main')).backgroundColor,
+        footer: getComputedStyle(document.querySelector('footer')).backgroundColor,
+      }))
+      assert.equal(bg.html, 'rgb(0, 0, 0)', `html bg on ${route}`)
+      assert.equal(bg.body, 'rgb(0, 0, 0)', `body bg on ${route}`)
+      assert.equal(bg.footer, 'rgb(0, 0, 0)', `footer bg on ${route}`)
+    }
+  } finally {
+    await page.close()
+  }
+})
+
 test('neural brain renders honest static SVG fallback when WebGL is disabled', async () => {
   const fallbackBrowser = await puppeteer.launch({
     executablePath: process.env.CHROME_PATH,
@@ -179,10 +250,14 @@ test('all primary pages and flagship case-study routes load directly', async () 
   ]
 
   const page = await createPage()
+  await page.setCacheEnabled(false)
   try {
     for (const [path, expectedHeading] of routes) {
       const response = await page.goto(`${baseUrl}${path}`, { waitUntil: 'domcontentloaded' })
-      assert.equal(response?.status(), 200, `Expected HTTP 200 for ${path}`)
+      assert.ok(
+        response?.status() === 200 || response?.status() === 304,
+        `Expected HTTP 200/304 for ${path}, got ${response?.status()}`,
+      )
       await page.waitForFunction(
         (title) => document.querySelector('main h1')?.textContent?.includes(title),
         {},

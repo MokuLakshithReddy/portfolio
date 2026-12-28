@@ -55,7 +55,7 @@ export const CaseStudyPage: React.FC = () => {
 
   return (
     <Layout>
-      <div className="border-b border-white/[0.08] bg-[#05080F]/90">
+      <div className="border-b border-white/[0.08] bg-black">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-8">
           <div className="flex items-center gap-2.5 font-mono-tech text-[12px]">
             <Link to="/work" className="inline-flex items-center gap-1.5 text-[#AAB5C4] hover:text-[#56A5FF] no-underline">

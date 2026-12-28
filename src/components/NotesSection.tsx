@@ -10,7 +10,7 @@ export const NotesSection: React.FC = () => {
   const recentNotes = engineeringNotes.slice(0, 3)
 
   return (
-    <section id="notes" className="border-t border-white/[0.08] bg-[#03050A] py-20 sm:py-24">
+    <section id="notes" className="border-t border-white/[0.08] bg-black py-20 sm:py-24">
       <ScrollReveal className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12" amount={0.08}>
         <SectionHeading
           eyebrow="04 // Build Notes"
