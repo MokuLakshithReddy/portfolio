@@ -1,8 +1,10 @@
 import React, { useEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { motion, useScroll } from 'motion/react'
 import { ArrowLeft, ArrowUpRight, BookOpen, Clock } from 'lucide-react'
 import { Layout } from '../components/Layout'
 import { NoteCard } from '../components/NoteCard'
+import { ScrollReveal } from '../components/MotionSystem'
 import {
   calculateReadingTime,
   engineeringNotes,
@@ -16,6 +18,7 @@ type NoteFilter = 'All' | NoteCategory
 export const NotesPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
+  const { scrollYProgress } = useScroll()
   const rawCategory = searchParams.get('category') as NoteFilter | null
   const validCategories: NoteFilter[] = ['All', ...noteCategories]
   const selectedCategory: NoteFilter =
@@ -44,20 +47,29 @@ export const NotesPage: React.FC = () => {
 
   if (slug && activeNote) {
     const readingTime = calculateReadingTime(activeNote.blocks)
+    const headings = activeNote.blocks
+      .map((b, idx) => (b.type === 'heading' ? { id: `heading-${idx}`, text: b.text } : null))
+      .filter((h): h is { id: string; text: string } => h !== null)
+
     return (
       <Layout>
+        <motion.div
+          aria-hidden="true"
+          className="fixed left-0 top-[68px] z-30 h-[2px] w-full origin-left bg-[#67C3FF]"
+          style={{ scaleX: scrollYProgress, transformOrigin: '0% 50%' }}
+        />
         <article className="mx-auto max-w-3xl px-5 py-14 sm:px-8">
           <Link
             to="/notes"
-            className="inline-flex items-center gap-2 font-mono-tech text-[12.5px] text-[#AAB5C4] hover:text-[#56A5FF] no-underline"
+            className="inline-flex items-center gap-2 font-mono-tech text-[12.5px] text-[#AAB5C4] hover:text-[#67C3FF] no-underline"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>All Build Notes</span>
           </Link>
 
-          <header className="mt-8 border-b border-[#AAB5C4]/12 pb-6">
+          <header className="mt-8 border-b border-white/[0.1] pb-6">
             <div className="flex flex-wrap items-center gap-3 font-mono-tech text-[12px]">
-              <span className="rounded border border-[#387BFF]/35 bg-[#387BFF]/10 px-2.5 py-0.5 text-[#56A5FF]">
+              <span className="rounded border border-[#387BFF]/35 bg-[#387BFF]/12 px-2.5 py-0.5 text-[#67C3FF]">
                 {activeNote.category}
               </span>
               <time className="text-[#8D9BAE]" dateTime={activeNote.publishedAt}>
@@ -68,23 +80,37 @@ export const NotesPage: React.FC = () => {
                 {readingTime} min read
               </span>
             </div>
-            <h1 className="mt-4 font-display text-[34px] font-bold leading-[1.12] text-[#F1F3F6] sm:text-[44px]">
+            <h1 className="mt-4 font-display text-[34px] font-bold leading-[1.12] text-white sm:text-[44px]">
               {activeNote.title}
             </h1>
           </header>
+
+          {headings.length > 1 && (
+            <nav aria-label="Article sections" className="mt-6 flex flex-wrap gap-2">
+              {headings.map((h) => (
+                <a
+                  key={h.id}
+                  href={`#${h.id}`}
+                  className="rounded-full border border-white/[0.1] bg-[#070B13] px-3 py-1 font-mono-tech text-[11px] text-[#AAB5C4] hover:border-[#387BFF]/50 hover:text-white no-underline"
+                >
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          )}
 
           <div className="mt-8 space-y-5 text-[16px] leading-[1.75] text-[#AAB5C4]">
             {activeNote.blocks.map((block, idx) => {
               if (block.type === 'heading') {
                 return (
-                  <h2 key={idx} className="pt-4 font-display text-[22px] font-bold text-[#F1F3F6]">
+                  <h2 id={`heading-${idx}`} key={idx} className="scroll-mt-24 pt-4 font-display text-[22px] font-bold text-white">
                     {block.text}
                   </h2>
                 )
               }
               if (block.type === 'code') {
                 return (
-                  <pre key={idx} className="overflow-x-auto rounded-xl border border-[#AAB5C4]/14 bg-[#101722] p-4 font-mono-tech text-[13px] text-[#F1F3F6]">
+                  <pre key={idx} className="overflow-x-auto rounded-xl border border-white/[0.1] bg-[#060A13] p-4 font-mono-tech text-[13px] text-[#F4F7FC]">
                     <code>{block.code}</code>
                   </pre>
                 )
@@ -156,7 +182,8 @@ export const NotesPage: React.FC = () => {
               ))}
             </div>
           ) : (
-            <div role="status" className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-8 sm:p-10">
+            <ScrollReveal amount={0.08}>
+              <div role="status" className="rounded-xl border border-white/[0.1] bg-[#070B13] p-8 sm:p-10">
               <div className="max-w-2xl">
                 <div className="inline-flex items-center gap-2 rounded border border-[#387BFF]/30 bg-[#387BFF]/10 px-3 py-1 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[#56A5FF]">
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -171,20 +198,21 @@ export const NotesPage: React.FC = () => {
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link
                     to="/work"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#2463EB] px-5 py-2.5 font-mono-tech text-[12.5px] font-semibold text-white no-underline hover:bg-[#1D5CE0]"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 py-2.5 font-mono-tech text-[12.5px] font-semibold text-[#05070B] no-underline hover:bg-[#E7F1FF]"
                   >
                     <span>Explore Case Studies</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                   <Link
                     to="/lab"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#AAB5C4]/20 bg-[#101722] px-5 py-2.5 font-mono-tech text-[12.5px] font-semibold text-[#F1F3F6] no-underline hover:border-[#387BFF]/50"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/[0.2] bg-[#070B13] px-5 py-2.5 font-mono-tech text-[12.5px] font-semibold text-[#F4F7FC] no-underline hover:border-[#387BFF]"
                   >
                     <span>Visit The Lab</span>
                   </Link>
                 </div>
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
           )}
         </div>
       </section>

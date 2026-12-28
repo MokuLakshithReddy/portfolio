@@ -29,11 +29,11 @@ export const CaseStudyHeader: React.FC<{ project: ProjectCaseStudy }> = ({ proje
           { label: 'Platform', value: project.metadata.platform },
           { label: 'Distribution', value: project.metadata.distribution },
         ].map((meta) => (
-          <div key={meta.label} className="rounded-lg border border-[#AAB5C4]/12 bg-[#171E29] p-3.5">
+          <div key={meta.label} className="rounded-lg border border-white/[0.08] bg-[#070B13] p-3.5 transition-colors hover:border-[#387BFF]/35">
             <div className="font-mono-tech text-[10.5px] uppercase tracking-wider text-[#8D9BAE]">
               {meta.label}
             </div>
-            <div className="mt-1 text-[13px] font-medium text-[#F1F3F6]">{meta.value}</div>
+            <div className="mt-1 text-[13px] font-medium text-[#F4F7FC]">{meta.value}</div>
           </div>
         ))}
       </div>
@@ -43,7 +43,7 @@ export const CaseStudyHeader: React.FC<{ project: ProjectCaseStudy }> = ({ proje
           {project.technologies.map((tech) => (
             <span
               key={tech}
-              className="rounded border border-[#AAB5C4]/12 bg-[#101722] px-2.5 py-1 font-mono-tech text-[11px] text-[#AAB5C4]"
+              className="rounded border border-white/[0.09] bg-[#070B13] px-2.5 py-1 font-mono-tech text-[11px] text-[#AAB5C4]"
             >
               {tech}
             </span>
@@ -56,7 +56,7 @@ export const CaseStudyHeader: React.FC<{ project: ProjectCaseStudy }> = ({ proje
               <a
                 key={link.label}
                 href={link.url}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#387BFF]/40 bg-[#387BFF]/10 px-3.5 py-2 font-mono-tech text-[12px] font-medium text-[#56A5FF] no-underline hover:bg-[#387BFF]/20"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#387BFF]/40 bg-[#387BFF]/12 px-4 py-2 font-mono-tech text-[12px] font-medium text-[#67C3FF] no-underline hover:bg-[#387BFF]/20"
               >
                 <span>{link.label}</span>
               </a>
@@ -66,10 +66,10 @@ export const CaseStudyHeader: React.FC<{ project: ProjectCaseStudy }> = ({ proje
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3.5 py-2 font-mono-tech text-[12px] font-medium no-underline transition-colors ${
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 font-mono-tech text-[12px] font-medium no-underline transition-colors ${
                   link.type === 'primary' || link.type === 'github'
-                    ? 'bg-[#2463EB] text-white hover:bg-[#1D5CE0]'
-                    : 'border border-[#AAB5C4]/18 bg-[#171E29] text-[#F1F3F6] hover:border-[#387BFF]/50'
+                    ? 'bg-white text-[#05070B] hover:bg-[#E7F1FF]'
+                    : 'border border-white/[0.18] bg-[#070B13] text-[#F4F7FC] hover:border-[#387BFF]'
                 }`}
               >
                 <span>{link.label}</span>
@@ -80,7 +80,7 @@ export const CaseStudyHeader: React.FC<{ project: ProjectCaseStudy }> = ({ proje
         </div>
       </div>
 
-      <div className="mt-8 overflow-hidden rounded-xl border border-[#AAB5C4]/12 bg-[#0B0F16] p-4">
+      <div className="mt-8 overflow-hidden rounded-xl border border-white/[0.1] bg-[#04070E] p-4">
         <div className="mb-2 font-mono-tech text-[10.5px] uppercase tracking-wider text-[#8D9BAE]">
           Architectural Representation (Not a Simulated Screenshot)
         </div>

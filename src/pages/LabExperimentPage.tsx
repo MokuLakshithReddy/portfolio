@@ -86,29 +86,29 @@ export const LabExperimentPage: React.FC = () => {
         </header>
 
         {/* Honest Blueprint Schematic */}
-        <div className="mt-8 overflow-hidden rounded-xl border border-[#387BFF]/25 bg-[#0B0F16] p-4 lab-dot-matrix">
+        <div className="mt-8 overflow-hidden rounded-xl border border-[#387BFF]/25 bg-[#04070E] p-4 lab-dot-matrix">
           <div className="mb-2 flex items-center justify-between font-mono-tech text-[10.5px] uppercase tracking-wider text-[#8D9BAE]">
             <span>Experimental System Diagram (Non-Photo Schematic)</span>
-            <span className="text-[#56A5FF]">{experiment.status}</span>
+            <span className="text-[#67C3FF]">{experiment.status}</span>
           </div>
-          <div className="aspect-[380/160] w-full overflow-hidden rounded-lg border border-[#AAB5C4]/10">
+          <div className="aspect-[380/160] w-full overflow-hidden rounded-lg border border-white/[0.08]">
             <LabVisual kind={experiment.visualKind} />
           </div>
         </div>
 
         {/* Details Sections */}
         <div className="mt-10 space-y-8">
-          <section className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-wider text-[#56A5FF]">
+          <section className="rounded-xl border border-white/[0.1] bg-[#070B13] p-6">
+            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-wider text-[#67C3FF]">
               01 // Hypothesis
             </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#F1F3F6]">
+            <p className="mt-3 text-[15px] leading-relaxed text-[#F4F7FC]">
               {experiment.hypothesis}
             </p>
           </section>
 
-          <section className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-wider text-[#56A5FF]">
+          <section className="rounded-xl border border-white/[0.1] bg-[#070B13] p-6">
+            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-wider text-[#67C3FF]">
               02 // Verified Current Progress
             </h2>
             <ul className="mt-4 space-y-2.5 text-[14.5px] leading-relaxed text-[#AAB5C4]">
@@ -121,22 +121,22 @@ export const LabExperimentPage: React.FC = () => {
             </ul>
           </section>
 
-          <section className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-wider text-[#56A5FF]">
+          <section className="rounded-xl border border-white/[0.1] bg-[#070B13] p-6">
+            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-wider text-[#67C3FF]">
               03 // System Pipeline Focus
             </h2>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {experiment.architectureFocus.map((block, idx) => (
-                <div key={block} className="rounded-lg border border-[#AAB5C4]/10 bg-[#101722] px-4 py-3">
+                <div key={block} className="rounded-lg border border-white/[0.08] bg-[#04070E] px-4 py-3">
                   <div className="font-mono-tech text-[10.5px] text-[#8D9BAE]">STAGE 0{idx + 1}</div>
-                  <div className="mt-1 font-display text-[15px] font-semibold text-[#F1F3F6]">{block}</div>
+                  <div className="mt-1 font-display text-[15px] font-semibold text-[#F4F7FC]">{block}</div>
                 </div>
               ))}
             </div>
           </section>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <section className="rounded-xl border border-amber-400/25 bg-[#101722] p-6">
+            <section className="rounded-xl border border-amber-400/25 bg-[#070B13] p-6">
               <div className="flex items-center gap-2 font-mono-tech text-[12px] font-semibold uppercase tracking-wider text-amber-300">
                 <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                 <span>04 // Constraints &amp; Unknowns</span>

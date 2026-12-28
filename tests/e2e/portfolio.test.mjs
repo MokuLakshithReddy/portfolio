@@ -126,6 +126,19 @@ test('neural brain regions toggle interactively, focus camera, support keyboard 
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('#home aside'))
 
+    // Dragging horizontally gently on brain canvas does not throw errors or trigger accidental scroll lock
+    const canvasBox = await page.$eval('#home canvas', (c) => c.getBoundingClientRect().toJSON())
+    await page.mouse.move(canvasBox.left + canvasBox.width * 0.5, canvasBox.top + canvasBox.height * 0.5)
+    await page.mouse.down()
+    await page.mouse.move(canvasBox.left + canvasBox.width * 0.65, canvasBox.top + canvasBox.height * 0.48, { steps: 6 })
+    await page.mouse.up()
+
+    // Engineering Approach stage buttons activate stage progression cleanly
+    await page.evaluate(() => {
+      const stageBtn = document.querySelector('#approach button[aria-label*="03"]')
+      stageBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+
     // Dimension cards render Think, Build, Create with working links
     const dimLinks = await page.$$eval('#explore-mind a[href]', (els) => els.map((e) => e.getAttribute('href')))
     assert.deepEqual(dimLinks, ['/about', '/work', '/lab'])

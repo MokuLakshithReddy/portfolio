@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight, GraduationCap, Briefcase, GitPullRequest, Trophy, Database } from 'lucide-react'
 import { Layout } from '../components/Layout'
 import { GitHubContributions } from '../components/GitHubContributions'
+import { ScrollReveal } from '../components/MotionSystem'
 import {
   experiences,
   identityPillars,
@@ -70,163 +71,175 @@ export const AboutPage: React.FC = () => {
 
       <div className="mx-auto max-w-7xl space-y-20 px-5 py-16 sm:px-8 lg:px-12">
         {/* Three Identities */}
-        <section>
-          <h2 className="mb-8 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#56A5FF]">
-            01 // How I Operate
-          </h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {identityPillars.map((pillar) => (
-              <div key={pillar.number} className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-                <div className="font-mono-tech text-[12px] font-bold text-[#56A5FF]">
-                  {pillar.number} // {pillar.title.toUpperCase()}
-                </div>
-                <h3 className="mt-2 font-display text-[22px] font-bold text-[#F1F3F6]">{pillar.title}</h3>
-                <p className="mt-3 text-[14.5px] leading-relaxed text-[#AAB5C4]">{pillar.summary}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Education & Experience */}
-        <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <h2 className="mb-5 flex items-center gap-2 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#56A5FF]">
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-              <span>02 // Education</span>
+        <ScrollReveal amount={0.08}>
+          <section>
+            <h2 className="mb-8 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#67C3FF]">
+              01 // How I Operate
             </h2>
-            <div className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-              <span className="inline-block rounded border border-[#387BFF]/35 bg-[#387BFF]/10 px-2.5 py-0.5 font-mono-tech text-[11px] text-[#56A5FF]">
-                Expected Graduation: {personalBrand.education.expectedGraduation}
-              </span>
-              <h3 className="mt-4 font-display text-[20px] font-bold text-[#F1F3F6]">
-                {personalBrand.education.degree}
-              </h3>
-              <div className="mt-1 font-mono-tech text-[13px] text-[#56A5FF]">
-                {personalBrand.education.institution}
-              </div>
-              <p className="mt-4 text-[14px] leading-relaxed text-[#AAB5C4]">
-                {personalBrand.education.focus}
-              </p>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <h2 className="mb-5 flex items-center gap-2 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#56A5FF]">
-              <Briefcase className="h-4 w-4" aria-hidden="true" />
-              <span>03 // Selected Experience</span>
-            </h2>
-            <div className="space-y-4">
-              {experiences.map((exp) => (
-                <div key={`${exp.role}-${exp.organization}`} className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="font-display text-[18px] font-bold text-[#F1F3F6]">{exp.role}</h3>
-                      <div className="font-mono-tech text-[12.5px] text-[#56A5FF]">{exp.organization}</div>
-                    </div>
-                    <span className="rounded border border-[#AAB5C4]/14 bg-[#101722] px-2.5 py-1 font-mono-tech text-[11px] text-[#AAB5C4]">
-                      {exp.period}
-                    </span>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {identityPillars.map((pillar) => (
+                <div key={pillar.number} className="rounded-xl border border-white/[0.1] bg-[#070B13] p-6 transition-colors hover:border-[#387BFF]/45">
+                  <div className="font-mono-tech text-[12px] font-bold text-[#67C3FF]">
+                    {pillar.number} // {pillar.title.toUpperCase()}
                   </div>
-                  <ul className="mt-3.5 space-y-2 text-[14px] text-[#AAB5C4]">
-                    {exp.points.map((pt) => (
-                      <li key={pt} className="flex items-start gap-2">
-                        <span className="text-[#387BFF]" aria-hidden="true">›</span>
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <h3 className="mt-2 font-display text-[22px] font-bold text-white">{pillar.title}</h3>
+                  <p className="mt-3 text-[14.5px] leading-relaxed text-[#AAB5C4]">{pillar.summary}</p>
                 </div>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
+        </ScrollReveal>
+
+        {/* Education & Experience */}
+        <ScrollReveal amount={0.08}>
+          <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <h2 className="mb-5 flex items-center gap-2 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#67C3FF]">
+                <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                <span>02 // Education</span>
+              </h2>
+              <div className="rounded-xl border border-white/[0.1] bg-[#070B13] p-6 transition-colors hover:border-[#387BFF]/45">
+                <span className="inline-block rounded border border-[#387BFF]/35 bg-[#387BFF]/12 px-2.5 py-0.5 font-mono-tech text-[11px] text-[#67C3FF]">
+                  Expected Graduation: {personalBrand.education.expectedGraduation}
+                </span>
+                <h3 className="mt-4 font-display text-[20px] font-bold text-white">
+                  {personalBrand.education.degree}
+                </h3>
+                <div className="mt-1 font-mono-tech text-[13px] text-[#67C3FF]">
+                  {personalBrand.education.institution}
+                </div>
+                <p className="mt-4 text-[14px] leading-relaxed text-[#AAB5C4]">
+                  {personalBrand.education.focus}
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <h2 className="mb-5 flex items-center gap-2 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#67C3FF]">
+                <Briefcase className="h-4 w-4" aria-hidden="true" />
+                <span>03 // Selected Experience</span>
+              </h2>
+              <div className="relative space-y-4 border-l border-white/[0.1] pl-5">
+                {experiences.map((exp) => (
+                  <div key={`${exp.role}-${exp.organization}`} className="relative rounded-xl border border-white/[0.1] bg-[#070B13] p-6 transition-colors hover:border-[#387BFF]/45">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[25px] top-7 h-2.5 w-2.5 rounded-full border border-[#67C3FF] bg-black"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-[18px] font-bold text-white">{exp.role}</h3>
+                        <div className="font-mono-tech text-[12.5px] text-[#67C3FF]">{exp.organization}</div>
+                      </div>
+                      <span className="rounded border border-white/[0.1] bg-black/75 px-2.5 py-1 font-mono-tech text-[11px] text-[#AAB5C4]">
+                        {exp.period}
+                      </span>
+                    </div>
+                    <ul className="mt-3.5 space-y-2 text-[14px] text-[#AAB5C4]">
+                      {exp.points.map((pt) => (
+                        <li key={pt} className="flex items-start gap-2">
+                          <span className="text-[#387BFF]" aria-hidden="true">›</span>
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </ScrollReveal>
 
         {/* Verified Skills */}
-        <section>
-          <h2 className="mb-6 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#56A5FF]">
-            04 // Technical Foundations
-          </h2>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            {verifiedSkills.map((group) => (
-              <div key={group.title} className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-                <h3 className="font-display text-[18px] font-bold text-[#F1F3F6]">{group.title}</h3>
-                <p className="mt-1 font-mono-tech text-[11.5px] text-[#8D9BAE]">{group.subtitle}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {group.items.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded border border-[#AAB5C4]/12 bg-[#101722] px-2.5 py-1 font-mono-tech text-[11.5px] text-[#AAB5C4]"
-                    >
-                      {item}
-                    </span>
-                  ))}
+        <ScrollReveal amount={0.08}>
+          <section>
+            <h2 className="mb-6 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#67C3FF]">
+              04 // Technical Foundations
+            </h2>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {verifiedSkills.map((group) => (
+                <div key={group.title} className="rounded-xl border border-white/[0.1] bg-[#070B13] p-6 transition-colors hover:border-[#387BFF]/45">
+                  <h3 className="font-display text-[18px] font-bold text-white">{group.title}</h3>
+                  <p className="mt-1 font-mono-tech text-[11.5px] text-[#8D9BAE]">{group.subtitle}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {group.items.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded border border-white/[0.08] bg-black/75 px-2.5 py-1 font-mono-tech text-[11.5px] text-[#AAB5C4]"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        </ScrollReveal>
 
         {/* Open Source & Milestones */}
-        <section>
-          <h2 className="mb-6 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#56A5FF]">
-            05 // Open-Source Activity &amp; Milestones
-          </h2>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-              <div className="flex items-center gap-2 font-mono-tech text-[11.5px] font-semibold text-[#56A5FF]">
-                <GitPullRequest className="h-4 w-4" aria-hidden="true" />
-                <span>Merged Contributions</span>
+        <ScrollReveal amount={0.08}>
+          <section>
+            <h2 className="mb-6 font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#67C3FF]">
+              05 // Open-Source Activity &amp; Milestones
+            </h2>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <div className="rounded-xl border border-white/[0.1] bg-[#070B13] p-6">
+                <div className="flex items-center gap-2 font-mono-tech text-[11.5px] font-semibold text-[#67C3FF]">
+                  <GitPullRequest className="h-4 w-4" aria-hidden="true" />
+                  <span>Merged Contributions</span>
+                </div>
+                <h3 className="sr-only">Merged Open-Source Pull Requests</h3>
+                <ul className="mt-4 space-y-2.5 text-[13.5px] text-[#AAB5C4]">
+                  {openSourceActivity.mergedContributions.map((c) => (
+                    <li key={c.project} className="rounded-lg border border-white/[0.08] bg-black/75 px-3 py-2">
+                      <strong className="text-white">{c.project}</strong> — {c.summary}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <h3 className="sr-only">Merged Open-Source Pull Requests</h3>
-              <ul className="mt-4 space-y-2.5 text-[13.5px] text-[#AAB5C4]">
-                {openSourceActivity.mergedContributions.map((c) => (
-                  <li key={c.project} className="rounded-lg border border-[#AAB5C4]/10 bg-[#101722] px-3 py-2">
-                    <strong className="text-[#F1F3F6]">{c.project}</strong> — {c.summary}
-                  </li>
-                ))}
-              </ul>
+
+              <div className="rounded-xl border border-white/[0.1] bg-[#070B13] p-6">
+                <div className="flex items-center gap-2 font-mono-tech text-[11.5px] font-semibold text-amber-300">
+                  <Trophy className="h-4 w-4" aria-hidden="true" />
+                  <span>Competition</span>
+                </div>
+                <h3 className="mt-4 font-display text-[18px] font-bold text-white">
+                  {openSourceActivity.hackathon.title}
+                </h3>
+                <p className="mt-2.5 text-[14px] leading-relaxed text-[#AAB5C4]">
+                  {openSourceActivity.hackathon.detail}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/[0.1] bg-[#070B13] p-6">
+                <div className="flex items-center gap-2 font-mono-tech text-[11.5px] font-semibold text-[#67C3FF]">
+                  <Database className="h-4 w-4" aria-hidden="true" />
+                  <span>Reference Corpus</span>
+                </div>
+                <h3 className="mt-4 font-display text-[18px] font-bold text-white">
+                  {openSourceActivity.xerjCorpus.title}
+                </h3>
+                <p className="mt-2.5 text-[14px] leading-relaxed text-[#AAB5C4]">
+                  {openSourceActivity.xerjCorpus.detail}
+                </p>
+                <a
+                  href={openSourceActivity.xerjCorpus.profileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-1.5 font-mono-tech text-[12px] font-semibold text-[#67C3FF] hover:text-white"
+                >
+                  <span>View Contributor Profile</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
             </div>
 
-            <div className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-              <div className="flex items-center gap-2 font-mono-tech text-[11.5px] font-semibold text-amber-300">
-                <Trophy className="h-4 w-4" aria-hidden="true" />
-                <span>Competition</span>
-              </div>
-              <h3 className="mt-4 font-display text-[18px] font-bold text-[#F1F3F6]">
-                {openSourceActivity.hackathon.title}
-              </h3>
-              <p className="mt-2.5 text-[14px] leading-relaxed text-[#AAB5C4]">
-                {openSourceActivity.hackathon.detail}
-              </p>
+            <div className="mt-8">
+              <GitHubContributions />
             </div>
-
-            <div className="rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6">
-              <div className="flex items-center gap-2 font-mono-tech text-[11.5px] font-semibold text-[#56A5FF]">
-                <Database className="h-4 w-4" aria-hidden="true" />
-                <span>Reference Corpus</span>
-              </div>
-              <h3 className="mt-4 font-display text-[18px] font-bold text-[#F1F3F6]">
-                {openSourceActivity.xerjCorpus.title}
-              </h3>
-              <p className="mt-2.5 text-[14px] leading-relaxed text-[#AAB5C4]">
-                {openSourceActivity.xerjCorpus.detail}
-              </p>
-              <a
-                href={openSourceActivity.xerjCorpus.profileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-1.5 font-mono-tech text-[12px] font-semibold text-[#56A5FF] hover:text-[#F1F3F6]"
-              >
-                <span>View Contributor Profile</span>
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-
-          <div className="mt-8">
-            <GitHubContributions />
-          </div>
-        </section>
+          </section>
+        </ScrollReveal>
       </div>
     </Layout>
   )

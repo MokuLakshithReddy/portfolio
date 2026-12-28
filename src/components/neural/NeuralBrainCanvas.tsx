@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { BRAIN_REGION_MAP, type BrainRegionId } from '../../data/brainRegions'
+import { MOTION_SYSTEM } from '../../data/motionTokens'
 import {
   buildNeuralBrainFromParts,
   disposeBuiltNeuralBrain,
@@ -146,6 +147,15 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
     let raycastRegionHover: BrainRegionId | null = null
     let builtBrain: ReturnType<typeof buildNeuralBrainFromParts> | null = null
 
+    // Non-blocking optional pointer drag orbit state
+    let isDragging = false
+    let dragMoved = false
+    let dragStartX = 0
+    let dragStartY = 0
+    let dragYaw = 0
+    let dragPitch = 0
+    let revealProgress = prefersReduced ? 1 : 0.15
+
     const invBrainMatrix = new THREE.Matrix4()
     const tmpVec = new THREE.Vector3()
     const brainSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1.35)
@@ -159,6 +169,16 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
       pointerTarget.set(nx, ny)
     }
 
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 && event.pointerType === 'mouse') return
+      isDragging = true
+      dragMoved = false
+      dragStartX = event.clientX
+      dragStartY = event.clientY
+      updatePointerFromEvent(event)
+      renderer!.domElement.style.cursor = 'grabbing'
+    }
+
     const handlePointerEnter = (event: PointerEvent) => {
       isPointerInside = true
       updatePointerFromEvent(event)
@@ -167,6 +187,30 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
     const handlePointerMove = (event: PointerEvent) => {
       isPointerInside = true
       updatePointerFromEvent(event)
+
+      if (isDragging && !prefersReduced) {
+        const dx = event.clientX - dragStartX
+        const dy = event.clientY - dragStartY
+        if (Math.hypot(dx, dy) > 6) {
+          dragMoved = true
+        }
+        // Only engage drag yaw if user is moving horizontally more than vertically on touch
+        if (event.pointerType !== 'touch' || Math.abs(dx) > Math.abs(dy)) {
+          dragYaw = THREE.MathUtils.clamp(
+            dragYaw + dx * 0.0045,
+            -MOTION_SYSTEM.camera.dragMaxYaw,
+            MOTION_SYSTEM.camera.dragMaxYaw,
+          )
+          dragPitch = THREE.MathUtils.clamp(
+            dragPitch + dy * 0.0032,
+            -MOTION_SYSTEM.camera.dragMaxPitch,
+            MOTION_SYSTEM.camera.dragMaxPitch,
+          )
+        }
+        dragStartX = event.clientX
+        dragStartY = event.clientY
+      }
+
       if (!builtBrain) return
 
       raycaster.setFromCamera(pointerNdc, camera)
@@ -177,11 +221,19 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
         onHoverRef.current(nextRegion)
       }
 
-      renderer!.domElement.style.cursor = nextRegion ? 'pointer' : 'grab'
+      if (!isDragging) {
+        renderer!.domElement.style.cursor = nextRegion ? 'pointer' : 'grab'
+      }
+    }
+
+    const handlePointerUp = () => {
+      isDragging = false
+      renderer!.domElement.style.cursor = raycastRegionHover ? 'pointer' : isPointerInside ? 'grab' : 'default'
     }
 
     const handlePointerLeave = () => {
       isPointerInside = false
+      isDragging = false
       pointerTarget.set(0, 0)
       if (raycastRegionHover !== null) {
         raycastRegionHover = null
@@ -191,6 +243,10 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
     }
 
     const handleClick = (event: PointerEvent) => {
+      if (dragMoved) {
+        dragMoved = false
+        return
+      }
       if (!builtBrain) return
       updatePointerFromEvent(event)
       raycaster.setFromCamera(pointerNdc, camera)
@@ -202,8 +258,11 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
     }
 
     const domEl = renderer.domElement
+    domEl.addEventListener('pointerdown', handlePointerDown)
     domEl.addEventListener('pointerenter', handlePointerEnter)
     domEl.addEventListener('pointermove', handlePointerMove)
+    domEl.addEventListener('pointerup', handlePointerUp)
+    domEl.addEventListener('pointercancel', handlePointerUp)
     domEl.addEventListener('pointerleave', handlePointerLeave)
     domEl.addEventListener('click', handleClick)
 
@@ -389,10 +448,29 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
         targetLookAt.copy(DEFAULT_LOOK_AT)
       }
 
-      const camAlpha = prefersReduced ? 1 : 1 - Math.exp(-4.2 * dt)
+      const camAlpha = prefersReduced ? 1 : 1 - Math.exp(-MOTION_SYSTEM.camera.dampingLambda * dt)
+      if (!prefersReduced) {
+        // Controlled parallax response to cursor
+        targetCameraPos.x += pointerSmooth.x * MOTION_SYSTEM.camera.parallaxStrength
+        targetCameraPos.y += pointerSmooth.y * (MOTION_SYSTEM.camera.parallaxStrength * 0.72)
+      }
       camera.position.lerp(targetCameraPos, camAlpha)
       currentLookAt.lerp(targetLookAt, camAlpha)
       camera.lookAt(currentLookAt)
+
+      // Progressive neural reveal wave on first activation
+      if (!prefersReduced && revealProgress < 1) {
+        revealProgress = Math.min(1, revealProgress + dt / MOTION_SYSTEM.heroEntrance.brainRevealSec)
+      } else if (prefersReduced) {
+        revealProgress = 1
+      }
+
+      // Gently decay manual drag orbit after release so selected/resting angle restores
+      if (!isDragging && (Math.abs(dragYaw) > 0.001 || Math.abs(dragPitch) > 0.001)) {
+        const decay = Math.exp(-MOTION_SYSTEM.camera.dragReturnLambda * dt)
+        dragYaw *= decay
+        dragPitch *= decay
+      }
 
       // Update cursor projection onto brain surface for local neural responsiveness
       if (isPointerInside) {
@@ -404,12 +482,12 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
         }
       }
 
-      // Subtle anatomical float, pointer tilt, and optional GSAP scroll influence
+      // Subtle anatomical float, drag orbit, pointer tilt, and optional GSAP scroll influence
       const scrollRot = (scrollProgressRef?.current ?? 0) * Math.PI * 0.45
       if (!prefersReduced) {
         const idleSpin = Math.sin(elapsed * 0.22) * 0.09
-        const baseRotY = -0.14 + idleSpin + pointerSmooth.x * 0.14 + scrollRot
-        const baseRotX = 0.06 - pointerSmooth.y * 0.08
+        const baseRotY = -0.14 + idleSpin + pointerSmooth.x * 0.14 + scrollRot + dragYaw
+        const baseRotX = 0.06 - pointerSmooth.y * 0.08 + dragPitch
         builtBrain.rootGroup.rotation.y = THREE.MathUtils.lerp(
           builtBrain.rootGroup.rotation.y,
           baseRotY,
@@ -435,9 +513,12 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
         mat.uniforms.uHoverIntensity.value = hoverIntensity
         mat.uniforms.uFocusRegion.value = focusIdx
         mat.uniforms.uCursorLocal.value.copy(cursorLocalSmooth)
+        mat.uniforms.uReveal.value = revealProgress
       }
       signalMaterial.uniforms.uFocusRegion.value = focusIdx
       signalMaterial.uniforms.uHoverIntensity.value = hoverIntensity
+      signalMaterial.uniforms.uCursorLocal.value.copy(cursorLocalSmooth)
+      signalMaterial.uniforms.uReveal.value = revealProgress
 
       if (!prefersReduced) {
         updateSignalsAndFlashes(dt)
@@ -500,8 +581,11 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       reducedMotionQuery.removeEventListener('change', handleReducedMotionChange)
 
+      domEl.removeEventListener('pointerdown', handlePointerDown)
       domEl.removeEventListener('pointerenter', handlePointerEnter)
       domEl.removeEventListener('pointermove', handlePointerMove)
+      domEl.removeEventListener('pointerup', handlePointerUp)
+      domEl.removeEventListener('pointercancel', handlePointerUp)
       domEl.removeEventListener('pointerleave', handlePointerLeave)
       domEl.removeEventListener('click', handleClick)
       domEl.removeEventListener('webglcontextlost', onContextLost)

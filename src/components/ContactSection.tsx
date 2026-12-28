@@ -109,11 +109,11 @@ export const ContactSection: React.FC = () => {
           <div className="md:col-span-3">
             <form
               onSubmit={handleSubmit}
-              className="space-y-4 rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6 sm:p-8"
+              className="space-y-4 rounded-xl border border-white/[0.1] bg-[#070B13] p-6 sm:p-8"
             >
               <div>
                 <label htmlFor="contact-name" className="mb-1.5 block font-mono-tech text-[12px] font-medium text-[#AAB5C4]">
-                  Your Name <span aria-hidden="true" className="text-[#56A5FF]">*</span>
+                  Your Name <span aria-hidden="true" className="text-[#67C3FF]">*</span>
                 </label>
                 <input
                   id="contact-name"
@@ -125,13 +125,13 @@ export const ContactSection: React.FC = () => {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Ada Lovelace"
-                  className="min-h-[44px] w-full rounded-lg border border-[#AAB5C4]/18 bg-[#0B0F16] px-4 py-2.5 text-[14px] text-[#F1F3F6] placeholder:text-[#8D9BAE] transition-colors focus:border-[#387BFF] focus:outline-none disabled:opacity-60"
+                  className="min-h-[44px] w-full rounded-lg border border-white/[0.12] bg-[#04070E] px-4 py-2.5 text-[14px] text-[#F4F7FC] placeholder:text-[#77869A] transition-colors focus:border-[#387BFF] focus:outline-none disabled:opacity-60"
                 />
               </div>
 
               <div>
                 <label htmlFor="contact-email" className="mb-1.5 block font-mono-tech text-[12px] font-medium text-[#AAB5C4]">
-                  Email Address <span aria-hidden="true" className="text-[#56A5FF]">*</span>
+                  Email Address <span aria-hidden="true" className="text-[#67C3FF]">*</span>
                 </label>
                 <input
                   id="contact-email"
@@ -143,13 +143,13 @@ export const ContactSection: React.FC = () => {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="ada@computing.org"
-                  className="min-h-[44px] w-full rounded-lg border border-[#AAB5C4]/18 bg-[#0B0F16] px-4 py-2.5 text-[14px] text-[#F1F3F6] placeholder:text-[#8D9BAE] transition-colors focus:border-[#387BFF] focus:outline-none disabled:opacity-60"
+                  className="min-h-[44px] w-full rounded-lg border border-white/[0.12] bg-[#04070E] px-4 py-2.5 text-[14px] text-[#F4F7FC] placeholder:text-[#77869A] transition-colors focus:border-[#387BFF] focus:outline-none disabled:opacity-60"
                 />
               </div>
 
               <div>
                 <label htmlFor="contact-message" className="mb-1.5 block font-mono-tech text-[12px] font-medium text-[#AAB5C4]">
-                  Message <span aria-hidden="true" className="text-[#56A5FF]">*</span>
+                  Message <span aria-hidden="true" className="text-[#67C3FF]">*</span>
                 </label>
                 <textarea
                   id="contact-message"
@@ -160,7 +160,7 @@ export const ContactSection: React.FC = () => {
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                   placeholder="Tell me what you are building or exploring..."
-                  className="w-full resize-none rounded-lg border border-[#AAB5C4]/18 bg-[#0B0F16] px-4 py-2.5 text-[14px] text-[#F1F3F6] placeholder:text-[#8D9BAE] transition-colors focus:border-[#387BFF] focus:outline-none disabled:opacity-60"
+                  className="w-full resize-none rounded-lg border border-white/[0.12] bg-[#04070E] px-4 py-2.5 text-[14px] text-[#F4F7FC] placeholder:text-[#77869A] transition-colors focus:border-[#387BFF] focus:outline-none disabled:opacity-60"
                 />
               </div>
 

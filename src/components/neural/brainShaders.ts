@@ -34,6 +34,7 @@ export function createCortexShellMaterial(): THREE.ShaderMaterial {
       uFocusRegion: { value: -1 },
       uCursorLocal: { value: new THREE.Vector3(0, 0, 0) },
       uScrollFactor: { value: 0 },
+      uReveal: { value: 1 },
     },
     vertexShader: /* glsl */ `
       attribute float aRegionId;
@@ -58,6 +59,7 @@ export function createCortexShellMaterial(): THREE.ShaderMaterial {
       uniform float uHoverIntensity;
       uniform float uFocusRegion;
       uniform vec3 uCursorLocal;
+      uniform float uReveal;
       varying vec3 vNormalView;
       varying vec3 vViewDir;
       varying vec3 vLocalPos;
@@ -100,8 +102,10 @@ export function createCortexShellMaterial(): THREE.ShaderMaterial {
 
         vec3 col = paletteForRegion(vRegionId, vLocalPos);
         float wave = 0.92 + 0.08 * sin(uTime * 0.9 + vLocalPos.x * 2.5 + vLocalPos.z * 2.2);
+        float revealDist = length(vLocalPos - vec3(-0.35, 0.1, -0.5));
+        float revealMask = smoothstep(uReveal * 2.9, uReveal * 2.9 - 0.65, revealDist);
 
-        float alpha = (fresnel * 0.26 + gyrus * 0.075 + cursorBoost * 0.1) * regionScale * wave;
+        float alpha = (fresnel * 0.26 + gyrus * 0.075 + cursorBoost * 0.1) * regionScale * wave * revealMask;
         alpha = clamp(alpha, 0.0, 0.48);
 
         gl_FragColor = vec4(col * (0.85 + gyrus * 0.65 + isFocused * 0.45 + cursorBoost * 0.4), alpha);
@@ -125,6 +129,7 @@ export function createPathwayMaterial(): THREE.ShaderMaterial {
       uFocusRegion: { value: -1 },
       uCursorLocal: { value: new THREE.Vector3(0, 0, 0) },
       uPulseWaveTime: { value: -10 },
+      uReveal: { value: 1 },
     },
     vertexShader: /* glsl */ `
       attribute float aRegionId;
@@ -152,6 +157,7 @@ export function createPathwayMaterial(): THREE.ShaderMaterial {
       uniform float uFocusRegion;
       uniform vec3 uCursorLocal;
       uniform float uPulseWaveTime;
+      uniform float uReveal;
 
       varying float vRegionId;
       varying float vSeed;
@@ -191,10 +197,13 @@ export function createPathwayMaterial(): THREE.ShaderMaterial {
           ringBoost = smoothstep(0.22, 0.0, abs(vProgress - wavePos)) * (1.0 - ringAge / 1.8) * 1.25;
         }
 
-        float intensity = (0.30 + stream * 0.45 + cursorGain * 0.75 + ringBoost) * regionGain;
-        float alpha = clamp(intensity * 0.34, 0.03, 0.74);
+        float revealDist = length(vLocalPos - vec3(-0.35, 0.1, -0.5));
+        float revealMask = smoothstep(uReveal * 2.9, uReveal * 2.9 - 0.55, revealDist);
 
-        gl_FragColor = vec4(baseCol * (0.9 + stream * 0.55 + cursorGain * 0.5), alpha);
+        float intensity = (0.30 + stream * 0.45 + cursorGain * 0.8 + ringBoost) * regionGain * revealMask;
+        float alpha = clamp(intensity * 0.34, 0.0, 0.76);
+
+        gl_FragColor = vec4(baseCol * (0.9 + stream * 0.55 + cursorGain * 0.55), alpha);
       }
     `,
   })
@@ -217,6 +226,7 @@ export function createNeuronPointMaterial(baseSize: number, isSynapse: boolean):
       uFocusRegion: { value: -1 },
       uCursorLocal: { value: new THREE.Vector3(0, 0, 0) },
       uIsSynapse: { value: isSynapse ? 1.0 : 0.0 },
+      uReveal: { value: 1 },
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -226,6 +236,7 @@ export function createNeuronPointMaterial(baseSize: number, isSynapse: boolean):
       uniform float uFocusRegion;
       uniform vec3 uCursorLocal;
       uniform float uIsSynapse;
+      uniform float uReveal;
 
       attribute float aRegionId;
       attribute float aPhase;
@@ -258,15 +269,18 @@ export function createNeuronPointMaterial(baseSize: number, isSynapse: boolean):
         float cursorDist = length(position - uCursorLocal);
         float cursorGain = uHoverIntensity * smoothstep(0.78, 0.05, cursorDist);
 
+        float revealDist = length(position - vec3(-0.35, 0.1, -0.5));
+        float revealMask = smoothstep(uReveal * 2.9, uReveal * 2.9 - 0.55, revealDist);
+
         float flashBoost = aFlash * 1.35;
-        float totalEnergy = (0.35 + pulse * 0.65 + cursorGain * 0.95 + flashBoost) * regionGain;
+        float totalEnergy = (0.35 + pulse * 0.65 + cursorGain * 1.0 + flashBoost) * regionGain * revealMask;
 
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         float sz = uBaseSize * aScale * (0.75 + pulse * 0.45 + isFocused * 0.25 + flashBoost * 0.55) * uPixelRatio;
         gl_PointSize = clamp(sz / max(-mvPos.z, 0.6), 1.2, uIsSynapse > 0.5 ? 24.0 : 11.5);
         gl_Position = projectionMatrix * mvPos;
 
-        vAlpha = clamp(totalEnergy * (uIsSynapse > 0.5 ? 0.68 : 0.46), 0.04, 0.92);
+        vAlpha = clamp(totalEnergy * (uIsSynapse > 0.5 ? 0.68 : 0.46), 0.0, 0.92);
         vColor = mix(col, vec3(1.0), clamp(flashBoost * 0.45 + pulse * 0.18, 0.0, 0.65));
       }
     `,
@@ -299,11 +313,15 @@ export function createSignalPulseMaterial(): THREE.ShaderMaterial {
       uPixelRatio: { value: 1 },
       uFocusRegion: { value: -1 },
       uHoverIntensity: { value: 0 },
+      uCursorLocal: { value: new THREE.Vector3(0, 0, 0) },
+      uReveal: { value: 1 },
     },
     vertexShader: /* glsl */ `
       uniform float uPixelRatio;
       uniform float uFocusRegion;
       uniform float uHoverIntensity;
+      uniform vec3 uCursorLocal;
+      uniform float uReveal;
 
       attribute float aRegionId;
       attribute float aTailFade;
@@ -323,14 +341,20 @@ export function createSignalPulseMaterial(): THREE.ShaderMaterial {
         float isFocused = (uFocusRegion >= -0.5)
           ? (1.0 - smoothstep(0.0, 0.5, abs(aRegionId - uFocusRegion)))
           : 0.0;
-        float regionGain = (uFocusRegion < -0.5) ? 1.0 : mix(0.28, 1.65, isFocused);
+        float regionGain = (uFocusRegion < -0.5) ? 1.0 : mix(0.28, 1.75, isFocused);
+
+        float cursorDist = length(position - uCursorLocal);
+        float cursorGain = uHoverIntensity * smoothstep(0.75, 0.06, cursorDist);
+
+        float revealDist = length(position - vec3(-0.35, 0.1, -0.5));
+        float revealMask = smoothstep(uReveal * 2.9, uReveal * 2.9 - 0.5, revealDist);
 
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        float size = (9.5 + aTailFade * 15.0) * (1.0 + uHoverIntensity * 0.28) * uPixelRatio;
-        gl_PointSize = clamp(size / max(-mvPos.z, 0.6), 2.0, 26.0);
+        float size = (9.5 + aTailFade * 15.0) * (1.0 + uHoverIntensity * 0.25 + cursorGain * 0.35) * uPixelRatio;
+        gl_PointSize = clamp(size / max(-mvPos.z, 0.6), 2.0, 28.0);
         gl_Position = projectionMatrix * mvPos;
 
-        vAlpha = clamp(aTailFade * 0.95 * regionGain, 0.04, 1.0);
+        vAlpha = clamp(aTailFade * (0.95 + cursorGain * 0.35) * regionGain * revealMask, 0.0, 1.0);
         vColor = mix(col, vec3(1.0), aTailFade * 0.52);
       }
     `,

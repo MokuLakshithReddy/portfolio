@@ -89,11 +89,11 @@ export const CaseStudyPage: React.FC = () => {
 
         <div className="mt-12 space-y-14">
           <section>
-            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#56A5FF]">
+            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#67C3FF]">
               02 // The Problem
             </h2>
-            <div className="mt-4 rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6 sm:p-8">
-              <p className="text-[15.5px] leading-relaxed text-[#F1F3F6]">{project.problem.overview}</p>
+            <div className="mt-4 rounded-xl border border-white/[0.1] bg-[#070B13] p-6 sm:p-8">
+              <p className="text-[15.5px] leading-relaxed text-[#F4F7FC]">{project.problem.overview}</p>
               <ul className="mt-5 space-y-2.5 text-[14.5px] text-[#AAB5C4]">
                 {project.problem.frictionPoints.map((point) => (
                   <li key={point} className="flex items-start gap-2.5">
@@ -102,23 +102,23 @@ export const CaseStudyPage: React.FC = () => {
                   </li>
                 ))}
               </ul>
-              <div className="mt-6 border-l-2 border-[#387BFF] bg-[#101722] px-4 py-3 text-[14px] text-[#AAB5C4]">
-                <span className="font-mono-tech text-[11px] font-semibold uppercase text-[#56A5FF]">Core Insight: </span>
+              <div className="mt-6 border-l-2 border-[#387BFF] bg-[#04070E] px-4 py-3 text-[14px] text-[#AAB5C4]">
+                <span className="font-mono-tech text-[11px] font-semibold uppercase text-[#67C3FF]">Core Insight: </span>
                 {project.problem.coreInsight}
               </div>
             </div>
           </section>
 
           <section>
-            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#56A5FF]">
+            <h2 className="font-mono-tech text-[12px] font-semibold uppercase tracking-[0.14em] text-[#67C3FF]">
               03 // The Idea
             </h2>
-            <div className="mt-4 rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] p-6 sm:p-8">
-              <p className="text-[15.5px] leading-relaxed text-[#F1F3F6]">{project.idea.summary}</p>
+            <div className="mt-4 rounded-xl border border-white/[0.1] bg-[#070B13] p-6 sm:p-8">
+              <p className="text-[15.5px] leading-relaxed text-[#F4F7FC]">{project.idea.summary}</p>
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {project.idea.principles.map((p, idx) => (
-                  <div key={p} className="rounded-lg border border-[#AAB5C4]/10 bg-[#101722] p-4">
-                    <div className="font-mono-tech text-[11px] font-semibold text-[#56A5FF]">
+                  <div key={p} className="rounded-lg border border-white/[0.08] bg-[#04070E] p-4">
+                    <div className="font-mono-tech text-[11px] font-semibold text-[#67C3FF]">
                       PRINCIPLE 0{idx + 1}
                     </div>
                     <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#AAB5C4]">{p}</p>
@@ -148,17 +148,17 @@ export const CaseStudyPage: React.FC = () => {
           <CaseStudyValidationAndRisks project={project} />
         </div>
 
-        <nav aria-label="Case study pagination" className="mt-14 flex flex-col justify-between gap-4 border-t border-[#AAB5C4]/12 pt-8 sm:flex-row">
+        <nav aria-label="Case study pagination" className="mt-14 flex flex-col justify-between gap-4 border-t border-white/[0.1] pt-8 sm:flex-row">
           {prevProject ? (
             <button
               type="button"
               onClick={() => navigate(`/projects/${prevProject.slug}`)}
-              className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] px-5 py-3.5 text-left transition-colors hover:border-[#387BFF]/50 cursor-pointer"
+              className="flex min-h-[44px] items-center gap-3 rounded-xl border border-white/[0.1] bg-[#070B13] px-5 py-3.5 text-left transition-colors hover:border-[#387BFF]/55 cursor-pointer"
             >
-              <ChevronLeft className="h-4 w-4 text-[#56A5FF]" aria-hidden="true" />
+              <ChevronLeft className="h-4 w-4 text-[#67C3FF]" aria-hidden="true" />
               <div>
                 <div className="font-mono-tech text-[10.5px] text-[#8D9BAE]">Previous Case Study</div>
-                <div className="font-display text-[15px] font-bold text-[#F1F3F6]">{prevProject.title}</div>
+                <div className="font-display text-[15px] font-bold text-[#F4F7FC]">{prevProject.title}</div>
               </div>
             </button>
           ) : (
@@ -169,13 +169,13 @@ export const CaseStudyPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate(`/projects/${nextProject.slug}`)}
-              className="flex min-h-[44px] items-center justify-end gap-3 rounded-xl border border-[#AAB5C4]/14 bg-[#171E29] px-5 py-3.5 text-right transition-colors hover:border-[#387BFF]/50 cursor-pointer"
+              className="flex min-h-[44px] items-center justify-end gap-3 rounded-xl border border-white/[0.1] bg-[#070B13] px-5 py-3.5 text-right transition-colors hover:border-[#387BFF]/55 cursor-pointer"
             >
               <div>
                 <div className="font-mono-tech text-[10.5px] text-[#8D9BAE]">Next Case Study</div>
-                <div className="font-display text-[15px] font-bold text-[#F1F3F6]">{nextProject.title}</div>
+                <div className="font-display text-[15px] font-bold text-[#F4F7FC]">{nextProject.title}</div>
               </div>
-              <ChevronRight className="h-4 w-4 text-[#56A5FF]" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4 text-[#67C3FF]" aria-hidden="true" />
             </button>
           )}
         </nav>

@@ -6,6 +6,7 @@ interface BrainDimensionCanvasProps {
   spec: DimensionCardSpec
   blueprint: ProjectedBrainBlueprint | null
   isHovered: boolean
+  isStageActive?: boolean
 }
 
 function projectPoint(
@@ -15,7 +16,6 @@ function projectPoint(
   viewMode: DimensionCardSpec['viewMode'],
   yawOffset: number,
 ): [number, number, number] {
-  // Side view (Think), Superior dorsal view (Build), Opposite Posterior-Oblique (Create)
   let rx = 0.08
   let ry = -1.24 + yawOffset
   if (viewMode === 'superior') {
@@ -43,10 +43,13 @@ export const BrainDimensionCanvas: React.FC<BrainDimensionCanvasProps> = ({
   spec,
   blueprint,
   isHovered,
+  isStageActive = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const hoveredRef = useRef(isHovered)
+  const stageActiveRef = useRef(isStageActive)
   hoveredRef.current = isHovered
+  stageActiveRef.current = isStageActive
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -58,7 +61,24 @@ export const BrainDimensionCanvas: React.FC<BrainDimensionCanvasProps> = ({
     let animId = 0
     let isVisible = true
     const startTime = performance.now()
-    let smoothHover = hoveredRef.current ? 1 : 0
+    let smoothFocus = hoveredRef.current ? 1 : stageActiveRef.current ? 0.55 : 0
+
+    // Pre-select deterministic axon edge sparks specific to each dimension's active region
+    const activeEdgeIndices: number[] = []
+    for (let e = 0; e < blueprint.edges.length; e += 2) {
+      const [ia, ib] = blueprint.edges[e]
+      const na = blueprint.nodes[ia]
+      const nb = blueprint.nodes[ib]
+      const matchesDimension =
+        (spec.id === 'think' && (na.regionId === 'think' || nb.regionId === 'learn')) ||
+        (spec.id === 'build' &&
+          (na.regionId === 'build' || Math.abs(na.x) < 0.22 || Math.abs(nb.x) < 0.22)) ||
+        (spec.id === 'create' &&
+          (na.regionId === 'create' || na.warmth > 0.35 || nb.warmth > 0.35))
+      if (matchesDimension && activeEdgeIndices.length < 36) {
+        activeEdgeIndices.push(e)
+      }
+    }
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -74,7 +94,8 @@ export const BrainDimensionCanvas: React.FC<BrainDimensionCanvasProps> = ({
     const renderFrame = (now: number) => {
       resize()
       const elapsed = (now - startTime) / 1000
-      smoothHover += ((hoveredRef.current ? 1 : 0) - smoothHover) * 0.12
+      const targetFocus = hoveredRef.current ? 1 : stageActiveRef.current ? 0.55 : 0
+      smoothFocus += (targetFocus - smoothFocus) * 0.12
 
       const w = canvas.width
       const h = canvas.height
@@ -82,18 +103,22 @@ export const BrainDimensionCanvas: React.FC<BrainDimensionCanvasProps> = ({
 
       const cx = w * 0.5
       const cy = h * 0.52
-      const scale = Math.min(w, h) * 0.35
-      const yawOffset = reducedMotion ? 0 : Math.sin(elapsed * 0.65) * 0.08 + smoothHover * 0.24
+      const scale = Math.min(w, h) * 0.355
+      const yawOffset = reducedMotion ? 0 : Math.sin(elapsed * 0.65) * 0.08 + smoothFocus * 0.24
 
-      // Soft core halo
-      const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, scale * 1.28)
+      // Soft dimension-specific core halo
+      const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, scale * 1.32)
       if (spec.viewMode === 'posterior-oblique') {
-        halo.addColorStop(0, 'rgba(255, 177, 86, 0.28)')
-        halo.addColorStop(0.4, 'rgba(138, 92, 255, 0.18)')
+        halo.addColorStop(0, `rgba(255, 177, 86, ${(0.24 + smoothFocus * 0.12).toFixed(2)})`)
+        halo.addColorStop(0.42, `rgba(138, 92, 255, ${(0.18 + smoothFocus * 0.1).toFixed(2)})`)
+        halo.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      } else if (spec.viewMode === 'superior') {
+        halo.addColorStop(0, `rgba(56, 123, 255, ${(0.22 + smoothFocus * 0.12).toFixed(2)})`)
+        halo.addColorStop(0.55, 'rgba(103, 195, 255, 0.07)')
         halo.addColorStop(1, 'rgba(0, 0, 0, 0)')
       } else {
-        halo.addColorStop(0, 'rgba(56, 123, 255, 0.20)')
-        halo.addColorStop(0.55, 'rgba(103, 195, 255, 0.05)')
+        halo.addColorStop(0, `rgba(103, 195, 255, ${(0.22 + smoothFocus * 0.12).toFixed(2)})`)
+        halo.addColorStop(0.55, 'rgba(56, 123, 255, 0.06)')
         halo.addColorStop(1, 'rgba(0, 0, 0, 0)')
       }
       ctx.fillStyle = halo
@@ -111,21 +136,36 @@ export const BrainDimensionCanvas: React.FC<BrainDimensionCanvasProps> = ({
         projZ[i] = pz
       }
 
-      // Draw crisp filaments (stride 2 avoids dense silhouette saturation while preserving anatomy)
+      // Draw cortical filaments with dimension-specific regional emphasis
       ctx.lineWidth = Math.max(0.6, w / 340)
       for (let e = 0; e < edges.length; e += 2) {
         const [ia, ib] = edges[e]
         const depth = (projZ[ia] + projZ[ib]) * 0.5
-        if (depth < -0.2) continue
+        if (depth < -0.22) continue
 
-        const warmth = (nodes[ia].warmth + nodes[ib].warmth) * 0.5
-        const alpha = (0.10 + Math.max(0, (depth + 0.4) * 0.24) + smoothHover * 0.2).toFixed(2)
+        const na = nodes[ia]
+        const nb = nodes[ib]
+        const isPriorityEdge =
+          (spec.id === 'think' && (na.regionId === 'think' || nb.regionId === 'learn')) ||
+          (spec.id === 'build' &&
+            (na.regionId === 'build' || Math.abs(na.x) < 0.22 || Math.abs(nb.x) < 0.22)) ||
+          (spec.id === 'create' && (na.regionId === 'create' || na.warmth > 0.35))
+
+        const warmth = (na.warmth + nb.warmth) * 0.5
+        const regionBoost = isPriorityEdge ? 0.14 + smoothFocus * 0.18 : -0.03
+        const alpha = Math.max(
+          0.04,
+          Math.min(0.72, 0.09 + Math.max(0, (depth + 0.4) * 0.2) + regionBoost),
+        ).toFixed(2)
+
         if (spec.viewMode === 'posterior-oblique' && warmth > 0.65) {
           ctx.strokeStyle = `rgba(255, 177, 86, ${alpha})`
         } else if (spec.viewMode === 'posterior-oblique' && warmth > 0.35) {
           ctx.strokeStyle = `rgba(167, 139, 250, ${alpha})`
+        } else if (spec.id === 'think' && isPriorityEdge) {
+          ctx.strokeStyle = `rgba(128, 212, 255, ${alpha})`
         } else {
-          ctx.strokeStyle = `rgba(103, 195, 255, ${alpha})`
+          ctx.strokeStyle = `rgba(74, 154, 255, ${alpha})`
         }
 
         ctx.beginPath()
@@ -134,29 +174,58 @@ export const BrainDimensionCanvas: React.FC<BrainDimensionCanvasProps> = ({
         ctx.stroke()
       }
 
-      // Draw selective glowing synapses & subtle cortical nodes
+      // Draw selective glowing synapses & regional highlights
       for (let i = 0; i < nodes.length; i += 2) {
         const n = nodes[i]
         const depth = projZ[i]
         if (depth < -0.15) continue
         if (!n.isSynapse && i % 4 !== 0) continue
 
-        const pulse = reducedMotion ? 0.6 : 0.4 + 0.6 * Math.sin(elapsed * 2.1 + i * 0.43)
-        const radius = n.isSynapse
-          ? Math.max(1.5, (w / 155) * (0.85 + pulse * 0.5 + smoothHover * 0.35))
-          : Math.max(0.75, w / 360)
+        const isPriorityNode =
+          (spec.id === 'think' && (n.regionId === 'think' || n.regionId === 'learn')) ||
+          (spec.id === 'build' && (n.regionId === 'build' || Math.abs(n.x) < 0.24)) ||
+          (spec.id === 'create' && (n.regionId === 'create' || n.warmth > 0.35))
 
-        let color = `rgba(138, 212, 255, ${(0.28 + pulse * 0.48).toFixed(2)})`
+        const pulse = reducedMotion ? 0.6 : 0.4 + 0.6 * Math.sin(elapsed * 2.2 + i * 0.43)
+        const baseRadius = n.isSynapse ? w / 155 : w / 360
+        const radius = Math.max(
+          0.75,
+          baseRadius * (0.85 + pulse * 0.45 + (isPriorityNode ? smoothFocus * 0.42 : 0)),
+        )
+
+        const alpha = (isPriorityNode ? 0.42 + pulse * 0.48 : 0.2 + pulse * 0.3).toFixed(2)
+        let color = `rgba(138, 212, 255, ${alpha})`
         if (spec.viewMode === 'posterior-oblique' && n.warmth > 0.68) {
-          color = `rgba(255, 186, 98, ${(0.5 + pulse * 0.5).toFixed(2)})`
+          color = `rgba(255, 186, 98, ${Math.min(1, Number(alpha) + 0.15).toFixed(2)})`
         } else if (spec.viewMode === 'posterior-oblique' && n.warmth > 0.35) {
-          color = `rgba(178, 152, 255, ${(0.4 + pulse * 0.45).toFixed(2)})`
+          color = `rgba(178, 152, 255, ${alpha})`
         }
 
         ctx.fillStyle = color
         ctx.beginPath()
         ctx.arc(projX[i], projY[i], radius, 0, Math.PI * 2)
         ctx.fill()
+      }
+
+      // Travelling electrical signal packets along active dimension pathways
+      if (!reducedMotion && activeEdgeIndices.length > 0) {
+        for (let s = 0; s < activeEdgeIndices.length; s += 2) {
+          const edgeIdx = activeEdgeIndices[s]
+          const [ia, ib] = edges[edgeIdx]
+          const speed = 0.75 + (s % 5) * 0.22 + smoothFocus * 0.45
+          const t = (elapsed * speed + s * 0.17) % 1
+          const sx = projX[ia] + (projX[ib] - projX[ia]) * t
+          const sy = projY[ia] + (projY[ib] - projY[ia]) * t
+          const sparkAlpha = (0.45 + Math.sin(t * Math.PI) * 0.5).toFixed(2)
+
+          ctx.fillStyle =
+            spec.id === 'create'
+              ? `rgba(255, 206, 128, ${sparkAlpha})`
+              : `rgba(220, 244, 255, ${sparkAlpha})`
+          ctx.beginPath()
+          ctx.arc(sx, sy, Math.max(1.3, w / 210), 0, Math.PI * 2)
+          ctx.fill()
+        }
       }
     }
 
@@ -197,7 +266,7 @@ export const BrainDimensionCanvas: React.FC<BrainDimensionCanvasProps> = ({
       io.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [blueprint, spec.viewMode])
+  }, [blueprint, spec.id, spec.viewMode])
 
   return (
     <div className="relative h-full w-full flex items-center justify-center">

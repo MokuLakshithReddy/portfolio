@@ -132,7 +132,7 @@ export const Navbar: React.FC = () => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub profile"
-            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full text-[#AAB5C4] transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full text-[#AAB5C4] transition-all duration-200 hover:scale-105 hover:bg-white/[0.08] hover:text-white"
           >
             <svg className="h-4.5 w-4.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -148,7 +148,7 @@ export const Navbar: React.FC = () => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="LinkedIn profile"
-            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full text-[#AAB5C4] transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full text-[#AAB5C4] transition-all duration-200 hover:scale-105 hover:bg-white/[0.08] hover:text-white"
           >
             <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
@@ -157,10 +157,10 @@ export const Navbar: React.FC = () => {
 
           <Link
             to="/contact"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-[#080C14] px-4 text-[13px] font-medium text-[#F4F7FC] transition-all hover:border-[#387BFF] hover:bg-[#0D1628] hover:text-white no-underline"
+            className="group inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-[#080C14] px-4 text-[13px] font-medium text-[#F4F7FC] transition-all duration-200 hover:border-[#387BFF] hover:bg-[#0D1628] hover:text-white no-underline"
           >
             <span>Let&apos;s Talk</span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#67C3FF]" aria-hidden="true" />
+            <ArrowRight className="h-3.5 w-3.5 text-[#67C3FF] transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
         </div>
 
