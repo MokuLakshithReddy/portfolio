@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { BRAIN_REGION_MAP, type BrainRegionId } from '../../data/brainRegions'
 import { MOTION_SYSTEM } from '../../data/motionTokens'
 import {
@@ -9,6 +13,7 @@ import {
   type ProjectedBrainBlueprint,
 } from './brainNetworkBuilder'
 import {
+  createCorticalCoreMaterial,
   createCortexShellMaterial,
   createNeuronPointMaterial,
   createPathwayMaterial,
@@ -117,6 +122,7 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
     const currentLookAt = DEFAULT_LOOK_AT.clone()
     camera.lookAt(currentLookAt)
 
+    const coreMaterial = createCorticalCoreMaterial()
     const shellMaterial = createCortexShellMaterial()
     const pathwayMaterial = createPathwayMaterial()
     const neuronMaterial = createNeuronPointMaterial(isMobile ? 12 : 14, false)
@@ -127,6 +133,26 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
     synapseMaterial.uniforms.uPixelRatio.value = pixelRatio
     signalMaterial.uniforms.uPixelRatio.value = pixelRatio
 
+    // Optical HDR bloom post-processing on desktop for realistic neural luminescence
+    let composer: EffectComposer | null = null
+    let renderTarget: THREE.WebGLRenderTarget | null = null
+    let bloomPass: UnrealBloomPass | null = null
+    if (!isMobile) {
+      const initW = Math.max(1, container.clientWidth)
+      const initH = Math.max(1, container.clientHeight)
+      renderTarget = new THREE.WebGLRenderTarget(initW, initH, {
+        type: THREE.HalfFloatType,
+        samples: 2,
+      })
+      composer = new EffectComposer(renderer, renderTarget)
+      composer.setPixelRatio(pixelRatio)
+      composer.setSize(initW, initH)
+      composer.addPass(new RenderPass(scene, camera))
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.28, 0.42, 0.78)
+      composer.addPass(bloomPass)
+      composer.addPass(new OutputPass())
+    }
+
     const resize = () => {
       if (!container || !renderer) return
       const width = Math.max(1, container.clientWidth)
@@ -134,6 +160,8 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
       camera.aspect = width / height
       camera.updateProjectionMatrix()
       renderer.setSize(width, height, false)
+      composer?.setSize(width, height)
+      bloomPass?.resolution.set(width, height)
     }
 
     const resizeObserver = new ResizeObserver(resize)
@@ -148,6 +176,10 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
     const cursorLocalSmooth = new THREE.Vector3(0, 0, 0)
     const targetCameraPos = DEFAULT_CAMERA_POS.clone()
     const targetLookAt = DEFAULT_LOOK_AT.clone()
+    const targetBrainPos = new THREE.Vector3(0, 0, 0)
+    const tmpCamForward = new THREE.Vector3()
+    const tmpCamRight = new THREE.Vector3()
+    const isDesktopQuery = window.matchMedia('(min-width: 1024px)')
 
     let isPointerInside = false
     let hoverIntensity = 0
@@ -162,6 +194,8 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
     let dragYaw = 0
     let dragPitch = 0
     let revealProgress = prefersReduced ? 1 : 0.15
+    let dispersionPulse = 0
+    let smoothDissolve = 0
 
     const invBrainMatrix = new THREE.Matrix4()
     const tmpVec = new THREE.Vector3()
@@ -428,6 +462,14 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
       if (pulseTriggerTimeRef.current === -999) {
         pulseTriggerTimeRef.current = elapsed
         pathwayMaterial.uniforms.uPulseWaveTime.value = elapsed
+        if (!prefersReduced) {
+          dispersionPulse = Math.max(dispersionPulse, 0.34)
+        }
+      }
+      if (!prefersReduced && dispersionPulse > 0.001) {
+        dispersionPulse *= Math.exp(-4.2 * dt)
+      } else if (prefersReduced) {
+        dispersionPulse = 0
       }
 
       // Smoothly transition animation intensities across 6 states
@@ -436,14 +478,17 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
 
       pointerSmooth.lerp(pointerTarget, 1 - Math.exp(-4.5 * dt))
 
-      // Camera State Priority:
-      // 1. Direct user region click focus
-      // 2. Scroll stage timeline choreography (Hero -> Think -> Build -> Create -> Learn -> Experiment -> Neutral)
-      // 3. Hero initial 3/4 default pose
+      // Central Animation State Priority Controller:
+      // 1. Direct user region click focus (REGION_SELECTED)
+      // 2. Scroll timeline choreography (IDLE -> SCROLL_ZOOM -> SCROLL_REPOSITION -> SCROLL_CINEMATIC -> PARTICLE_DISSOLVE -> PARTICLE_FIELD)
+      // 3. Hero initial 3/4 default pose (IDLE / POINTER_INTERACTION)
+      const isDesktopFull = isDesktopQuery.matches
       const scrollT = scrollTimelineRef?.current ?? 0
       const selectedRegionSpec = activeRegionRef.current ? BRAIN_REGION_MAP[activeRegionRef.current] : null
-      let targetFov = 36
-      let targetBrainScale = 1.0
+      let targetFov = 37
+      let targetBrainScale = 0.96
+      let targetDissolve = 0
+      let screenOffsetX = isDesktopFull ? 0.82 : 0
 
       if (selectedRegionSpec) {
         targetCameraPos
@@ -460,15 +505,24 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
         )
         targetFov = 33.5
         targetBrainScale = 1.04
+        screenOffsetX = isDesktopFull ? 0.55 : 0
+        targetDissolve = 0
       } else if (scrollT > 0.002) {
-        const sampled = sampleCameraTimeline(scrollT, targetCameraPos, targetLookAt)
+        const sampled = sampleCameraTimeline(scrollT, targetCameraPos, targetLookAt, targetBrainPos)
         targetCameraPos.multiplyScalar(scaleDist)
         targetFov = sampled.fov
         targetBrainScale = sampled.brainScale
+        targetDissolve = prefersReduced ? 0 : sampled.dissolve
+        screenOffsetX = isDesktopFull ? targetBrainPos.x : 0
       } else {
         targetCameraPos.copy(DEFAULT_CAMERA_POS).multiplyScalar(scaleDist)
         targetLookAt.copy(DEFAULT_LOOK_AT)
       }
+
+      // Compute screen-right axis from camera view so horizontal placement moves cleanly left/right
+      tmpCamForward.subVectors(targetLookAt, targetCameraPos).normalize()
+      tmpCamRight.crossVectors(tmpCamForward, camera.up).normalize()
+      targetBrainPos.copy(tmpCamRight).multiplyScalar(screenOffsetX)
 
       const camAlpha = prefersReduced ? 1 : 1 - Math.exp(-MOTION_SYSTEM.camera.dampingLambda * dt)
       if (!prefersReduced) {
@@ -499,6 +553,7 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
       }
 
       // Update cursor projection onto brain surface for local neural responsiveness
+      brainSphere.center.copy(builtBrain.rootGroup.position)
       if (isPointerInside) {
         raycaster.setFromCamera(pointerNdc, camera)
         if (raycaster.ray.intersectSphere(brainSphere, tmpVec)) {
@@ -508,10 +563,10 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
         }
       }
 
-      // Subtle anatomical float, drag orbit, pointer tilt, and smooth scale interpolation
+      // Subtle anatomical float, horizontal screen placement, drag orbit, and smooth scale
       const legacyExploreRot = (scrollProgressRef?.current ?? 0) * Math.PI * 0.35
       if (!prefersReduced) {
-        const idleSpin = Math.sin(elapsed * 0.22) * (scrollT > 0.02 ? 0.04 : 0.09)
+        const idleSpin = Math.sin(elapsed * 0.22) * (scrollT > 0.02 ? 0.035 : 0.075)
         const baseRotY = -0.14 + idleSpin + pointerSmooth.x * 0.14 + legacyExploreRot + dragYaw
         const baseRotX = 0.06 - pointerSmooth.y * 0.08 + dragPitch
         builtBrain.rootGroup.rotation.y = THREE.MathUtils.lerp(
@@ -524,40 +579,77 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
           baseRotX,
           1 - Math.exp(-4.5 * dt),
         )
-        builtBrain.rootGroup.position.y = Math.sin(elapsed * 0.85) * 0.03
+        builtBrain.rootGroup.position.x = THREE.MathUtils.lerp(
+          builtBrain.rootGroup.position.x,
+          targetBrainPos.x,
+          camAlpha,
+        )
+        builtBrain.rootGroup.position.y = THREE.MathUtils.lerp(
+          builtBrain.rootGroup.position.y,
+          targetBrainPos.y + Math.sin(elapsed * 0.85) * 0.03,
+          camAlpha,
+        )
+        builtBrain.rootGroup.position.z = THREE.MathUtils.lerp(
+          builtBrain.rootGroup.position.z,
+          targetBrainPos.z,
+          camAlpha,
+        )
         const nextScale = THREE.MathUtils.lerp(
           builtBrain.rootGroup.scale.x,
           targetBrainScale,
           camAlpha,
         )
         builtBrain.rootGroup.scale.setScalar(nextScale)
-        builtBrain.orbitalGroup.rotation.y = elapsed * 0.06
-        builtBrain.orbitalGroup.rotation.z = Math.sin(elapsed * 0.35) * 0.04
-        builtBrain.ambientGroup.rotation.y = -elapsed * 0.025 + pointerSmooth.x * 0.05
+        smoothDissolve = THREE.MathUtils.lerp(smoothDissolve, targetDissolve, camAlpha)
       } else {
         builtBrain.rootGroup.rotation.set(0.06, -0.14 + legacyExploreRot, 0)
-        builtBrain.rootGroup.position.y = 0
+        builtBrain.rootGroup.position.copy(targetBrainPos)
         builtBrain.rootGroup.scale.setScalar(targetBrainScale)
+        smoothDissolve = 0
       }
 
       // Synchronize shared uniforms without reallocating materials
+      coreMaterial.uniforms.uTime.value = elapsed
+      coreMaterial.uniforms.uFocusRegion.value = focusIdx
+      coreMaterial.uniforms.uReveal.value = revealProgress
+      coreMaterial.uniforms.uDissolve.value = smoothDissolve
+
       for (const mat of [shellMaterial, pathwayMaterial, neuronMaterial, synapseMaterial]) {
         mat.uniforms.uTime.value = elapsed
         mat.uniforms.uHoverIntensity.value = hoverIntensity
         mat.uniforms.uFocusRegion.value = focusIdx
         mat.uniforms.uCursorLocal.value.copy(cursorLocalSmooth)
         mat.uniforms.uReveal.value = revealProgress
+        mat.uniforms.uDissolve.value = smoothDissolve
       }
+      const scrollStageIdx = scrollStageRegionRef.current
+        ? REGION_INDEX[scrollStageRegionRef.current]
+        : -1
+      const triMat = builtBrain.triangleSurface.material
+      triMat.uniforms.uTime.value = elapsed
+      triMat.uniforms.uHoverIntensity.value = hoverIntensity
+      triMat.uniforms.uFocusRegion.value = focusIdx
+      triMat.uniforms.uScrollStage.value = scrollStageIdx
+      triMat.uniforms.uDispersion.value = dispersionPulse
+      triMat.uniforms.uDissolve.value = smoothDissolve
+      triMat.uniforms.uCursorLocal.value.copy(cursorLocalSmooth)
+      triMat.uniforms.uReveal.value = revealProgress
+
       signalMaterial.uniforms.uFocusRegion.value = focusIdx
       signalMaterial.uniforms.uHoverIntensity.value = hoverIntensity
       signalMaterial.uniforms.uCursorLocal.value.copy(cursorLocalSmooth)
       signalMaterial.uniforms.uReveal.value = revealProgress
+      signalMaterial.uniforms.uDissolve.value = smoothDissolve
 
       if (!prefersReduced) {
         updateSignalsAndFlashes(dt)
       }
 
-      renderer.render(scene, camera)
+      if (composer) {
+        composer.render()
+      } else {
+        renderer.render(scene, camera)
+      }
     }
 
     const startLoop = () => {
@@ -580,6 +672,11 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
         if (disposed || !renderer) return
         builtBrain = buildNeuralBrainFromParts(parts, { isMobile })
 
+        builtBrain.coreGroup.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            ;(obj as THREE.Mesh).material = coreMaterial
+          }
+        })
         builtBrain.shellGroup.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
             ;(obj as THREE.Mesh).material = shellMaterial
@@ -628,7 +725,11 @@ export const NeuralBrainCanvas: React.FC<NeuralBrainCanvasProps> = ({
         disposeBuiltNeuralBrain(builtBrain)
       }
 
+      composer?.dispose()
+      renderTarget?.dispose()
+
       disposeBrainShaders([
+        coreMaterial,
         shellMaterial,
         pathwayMaterial,
         neuronMaterial,

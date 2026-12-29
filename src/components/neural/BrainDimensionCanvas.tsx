@@ -124,7 +124,33 @@ export const BrainDimensionCanvas: React.FC<BrainDimensionCanvasProps> = ({
       ctx.fillStyle = halo
       ctx.fillRect(0, 0, w, h)
 
-      const { nodes, edges } = blueprint
+      const { nodes, edges, outlineSample } = blueprint
+
+      // Volumetric anatomical dark-matter cortical shading from real GLB outlineSample
+      for (let i = 0; i < outlineSample.length; i++) {
+        const o = outlineSample[i]
+        const [ox, oy, oz] = projectPoint(o.x, o.y, o.z, spec.viewMode, yawOffset)
+        if (oz < -0.35) continue
+        const sx = cx + ox * scale
+        const sy = cy - oy * scale
+        const r = Math.max(2.2, scale * 0.068)
+        const ridge = Math.max(0, Math.min(1, (o.curvature - 0.35) * 1.8))
+        const depthNorm = Math.max(0, Math.min(1, (oz + 0.5) * 0.75))
+
+        if (oz > 0.05 && ridge > 0.35) {
+          const rimAlpha = (0.04 + ridge * depthNorm * (0.08 + smoothFocus * 0.06)).toFixed(3)
+          ctx.fillStyle =
+            spec.viewMode === 'posterior-oblique' && o.warmth > 0.55
+              ? `rgba(167, 139, 250, ${rimAlpha})`
+              : `rgba(56, 123, 255, ${rimAlpha})`
+        } else {
+          ctx.fillStyle = `rgba(3, 8, 22, ${(0.35 + depthNorm * 0.35).toFixed(2)})`
+        }
+        ctx.beginPath()
+        ctx.arc(sx, sy, r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
       const projX = new Float32Array(nodes.length)
       const projY = new Float32Array(nodes.length)
       const projZ = new Float32Array(nodes.length)

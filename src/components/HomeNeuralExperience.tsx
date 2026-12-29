@@ -44,7 +44,7 @@ interface HomeNeuralExperienceProps {
   onBlueprintReady: (blueprint: ProjectedBrainBlueprint) => void
 }
 
-const FloatingRegionButton: React.FC<{
+const RegionSelectorButton: React.FC<{
   region: BrainRegionSpec
   isActive: boolean
   isHovered: boolean
@@ -67,98 +67,44 @@ const FloatingRegionButton: React.FC<{
       onClick={() => onSelect(isActive ? null : region.id)}
       aria-pressed={isActive}
       aria-label={`${region.panelTitle}: ${region.panelSubtitle} — activate ${region.regionLabel} brain region`}
-      className={`group neural-glass-panel relative overflow-hidden flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-all duration-200 cursor-pointer ${
+      className={`group neural-glass-panel relative overflow-hidden flex items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-all duration-200 cursor-pointer ${
         emphasized
           ? '-translate-y-0.5 border-[#67C3FF]/75'
           : 'hover:border-[#56A5FF]/45 hover:-translate-y-0.5'
       } ${className}`}
       style={{
-        boxShadow: emphasized ? `0 0 26px ${region.accentGlowHex}38` : undefined,
+        boxShadow: emphasized
+          ? `0 0 22px ${region.accentGlowHex}38, inset 0 1px 0 rgba(255,255,255,0.08)`
+          : 'inset 0 1px 0 rgba(255,255,255,0.04)',
       }}
     >
       <span
-        className="inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg border transition-all duration-200 group-hover:scale-105"
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-all duration-200 group-hover:scale-105"
         style={{
           borderColor: emphasized ? `${region.accentHex}AA` : 'rgba(168,219,255,0.18)',
           backgroundColor: emphasized ? `${region.accentHex}24` : 'rgba(0,0,0,0.9)',
           color: region.accentHex,
         }}
       >
-        <Icon className="h-4 w-4" aria-hidden="true" />
+        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       </span>
       <span className="min-w-0">
-        <span className="flex items-center gap-1.5 font-display text-[13px] font-semibold leading-tight text-white">
+        <span className="flex items-center gap-1.5 font-display text-[12px] font-semibold leading-tight text-white">
           <span>{region.panelTitle}</span>
           {isActive && (
             <span
               className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: region.accentHex }}
+              style={{ backgroundColor: region.accentHex, boxShadow: `0 0 8px ${region.accentHex}` }}
               aria-hidden="true"
             />
           )}
         </span>
-        <span className="mt-0.5 block text-[11px] leading-snug text-[#9AA8BE]">
+        <span className="mt-0.5 block text-[10.5px] leading-snug text-[#9AA8BE] lg:hidden">
           {region.panelSubtitle}
         </span>
       </span>
     </button>
   )
-}
-
-function renderConnectorLayer(
-  regions: BrainRegionSpec[],
-  highlightedId: BrainRegionId | null,
-  reducedMotion: boolean,
-  adaptRightPanels: boolean,
-) {
-  return regions.map((region, idx) => {
-    const isHighlighted = highlightedId === region.id
-    const isRight = adaptRightPanels && (region.id === 'create' || region.id === 'learn')
-    const sx = isRight ? 74 : region.panelLayout.lineStart[0]
-    const sy = region.panelLayout.lineStart[1]
-    const bx = isRight ? 66 : region.panelLayout.lineBend[0]
-    const by = region.panelLayout.lineBend[1]
-    const [ex, ey] = region.panelLayout.lineEnd
-    const pathD = `M ${sx} ${sy} L ${bx} ${by} L ${ex} ${ey}`
-
-    return (
-      <g key={region.id}>
-        <path
-          data-connector-path
-          pathLength={100}
-          d={pathD}
-          fill="none"
-          stroke={region.accentHex}
-          strokeOpacity={isHighlighted ? 0.95 : 0.44}
-          strokeWidth={isHighlighted ? 0.38 : 0.22}
-          strokeDasharray="100"
-          className="transition-all duration-200"
-        />
-        {!reducedMotion && (
-          <circle
-            r={isHighlighted ? 0.72 : 0.45}
-            fill="#FFFFFF"
-            fillOpacity={isHighlighted ? 0.95 : 0.75}
-          >
-            <animateMotion
-              dur={isHighlighted ? '1.35s' : `${2.4 + idx * 0.35}s`}
-              begin={`${idx * 0.3}s`}
-              repeatCount="indefinite"
-              path={pathD}
-            />
-          </circle>
-        )}
-        <circle
-          cx={ex}
-          cy={ey}
-          r={isHighlighted ? 1.05 : 0.65}
-          fill={region.accentHex}
-          fillOpacity={isHighlighted ? 1 : 0.78}
-          className="transition-all duration-200"
-        />
-      </g>
-    )
-  })
 }
 
 export const HomeNeuralExperience: React.FC<HomeNeuralExperienceProps> = ({
@@ -173,10 +119,6 @@ export const HomeNeuralExperience: React.FC<HomeNeuralExperienceProps> = ({
   const scrollTimelineRef = useRef<number>(0)
   const [scrollStageRegion, setScrollStageRegion] = useState<BrainRegionId | null>(null)
   const [inStoryMode, setInStoryMode] = useState<boolean>(false)
-
-  const prefersReduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // Track previous scroll stage to clear stale manual override when scrolling to a new stage
   const prevStageRef = useRef<BrainRegionId | null>(null)
@@ -234,19 +176,7 @@ export const HomeNeuralExperience: React.FC<HomeNeuralExperienceProps> = ({
           0.24,
         )
         .fromTo(
-          '[data-connector-path]',
-          { strokeDashoffset: 100 },
-          {
-            strokeDashoffset: 0,
-            duration: 0.48,
-            stagger: 0.04,
-            ease: MOTION_EASING.gsapDraw,
-            clearProps: 'strokeDashoffset',
-          },
-          0.16,
-        )
-        .fromTo(
-          '[data-hero-panel], [data-hero-anim="waveform"]',
+          '[data-hero-panel]',
           { y: 8, scale: 0.96, opacity: 0 },
           {
             y: 0,
@@ -322,34 +252,46 @@ export const HomeNeuralExperience: React.FC<HomeNeuralExperienceProps> = ({
     window.scrollTo({ top: targetY, behavior: reduced ? 'auto' : 'smooth' })
   }
 
-  const desktopPanelPositions: Record<BrainRegionId, string> = {
-    think: 'xl:absolute xl:left-0 xl:top-[9%] xl:z-20 xl:w-[196px]',
-    create: 'xl:absolute xl:right-2 xl:min-[1360px]:right-[154px] xl:top-[4%] xl:z-20 xl:w-[196px]',
-    build: 'xl:absolute xl:left-1 xl:bottom-[20%] xl:z-20 xl:w-[196px]',
-    learn: 'xl:absolute xl:right-2 xl:min-[1360px]:right-[154px] xl:bottom-[19%] xl:z-20 xl:w-[196px]',
-    experiment: 'xl:absolute xl:left-[47%] xl:-translate-x-1/2 xl:bottom-[2%] xl:z-20 xl:w-[206px]',
-  }
-
-  const highlightedId = hoveredRegion ?? activeRegion ?? scrollStageRegion
+  const storyOnRight =
+    inStoryMode &&
+    (scrollStageRegion === 'create' ||
+      scrollStageRegion === 'learn' ||
+      scrollStageRegion === 'experiment')
 
   return (
     <section
       id="home"
       ref={experienceRef}
-      className="relative bg-black lg:min-h-[430vh]"
+      className="relative bg-black lg:min-h-[450vh]"
     >
-      {/* Persistent Sticky Viewport on Desktop (lg+): One single 3D Brain & Synchronized Left Column */}
+      {/* Persistent Sticky Viewport on Desktop (lg+): Full-Viewport Single 3D Brain + Synchronized HTML */}
       <div
         ref={heroEntranceRef}
-        className="relative mx-auto max-w-[1380px] px-5 pt-6 pb-8 sm:px-8 sm:pt-10 sm:pb-12 lg:sticky lg:top-[68px] lg:flex lg:h-[calc(100vh-68px)] lg:flex-col lg:justify-center lg:px-10 lg:py-4"
+        className="relative mx-auto flex max-w-[1380px] flex-col px-5 pt-6 pb-8 sm:px-8 sm:pt-10 sm:pb-12 lg:sticky lg:top-[68px] lg:h-[calc(100vh-68px)] lg:justify-center lg:px-10 lg:py-4"
       >
+        {/* ONE Persistent 3D Neural Brain (Full-viewport on lg+, stacked on mobile/tablet) */}
+        <div
+          className="relative order-2 mt-6 h-[320px] w-full sm:h-[410px] lg:order-none lg:mt-0 lg:absolute lg:inset-0 lg:z-0 lg:h-full"
+          aria-label="Interactive 3D Neural Human Brain Visualization — scroll to explore phases or click regions directly"
+        >
+          <NeuralBrainCanvas
+            activeRegion={activeRegion}
+            hoveredRegion={hoveredRegion}
+            scrollStageRegion={scrollStageRegion}
+            scrollTimelineRef={scrollTimelineRef}
+            onHoverRegion={onHoverRegion}
+            onSelectRegion={onSelectRegion}
+            onBlueprintReady={onBlueprintReady}
+          />
+        </div>
+
         {/* Left Edge Vertical Scroll Capsule (Hero state only) */}
         {!inStoryMode && (
           <div className="hidden min-[1340px]:flex absolute -left-2 bottom-20 z-30 flex-col items-center gap-3">
             <button
               type="button"
               onClick={() => jumpToScrollStage('think')}
-              aria-label="Scroll to 5-stage neural mind exploration"
+              aria-label="Scroll to 4-phase neural brain transformation"
               className="group flex flex-col items-center gap-2.5 text-[#8D9BAE] transition-colors hover:text-[#67C3FF] cursor-pointer"
             >
               <span className="[writing-mode:vertical-rl] rotate-180 font-mono-tech text-[10.5px] tracking-[0.14em] uppercase">
@@ -362,9 +304,13 @@ export const HomeNeuralExperience: React.FC<HomeNeuralExperienceProps> = ({
           </div>
         )}
 
-        <div className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-6">
-          {/* LEFT COLUMN: Switches cleanly between Hero Introduction and 5-Stage Neural Story Panel */}
-          <div className="relative z-20 lg:col-span-5 xl:pl-5">
+        <div className="pointer-events-none relative z-20 order-1 grid w-full grid-cols-1 items-center gap-8 lg:order-none lg:grid-cols-12 lg:gap-6">
+          {/* Synchronized HTML Content Column (Left in Phase 01-02, Right in Phase 03-04) */}
+          <div
+            className={`pointer-events-auto relative z-20 transition-all duration-300 ${
+              storyOnRight ? 'lg:col-start-8 lg:col-span-5' : 'lg:col-span-5 xl:pl-5'
+            }`}
+          >
             {!inStoryMode || !scrollStageRegion ? (
               <div>
                 <div
@@ -445,112 +391,25 @@ export const HomeNeuralExperience: React.FC<HomeNeuralExperienceProps> = ({
             )}
           </div>
 
-          {/* RIGHT COLUMN: ONE Persistent 3D Interactive Neural Brain Stage */}
-          <div className="relative lg:col-span-7">
-            <div
-              className="relative h-[300px] w-full sm:h-[390px] lg:h-[520px] xl:h-[560px]"
-              aria-label="Interactive 3D Neural Human Brain Visualization — scroll to explore stages or click regions directly"
-            >
-              <NeuralBrainCanvas
-                activeRegion={activeRegion}
-                hoveredRegion={hoveredRegion}
-                scrollStageRegion={scrollStageRegion}
-                scrollTimelineRef={scrollTimelineRef}
-                onHoverRegion={onHoverRegion}
-                onSelectRegion={onSelectRegion}
-                onBlueprintReady={onBlueprintReady}
-              />
-
-              {/* Hero Overlay Connectors + Panels (fade out seamlessly when scrolling into 5 stages) */}
-              <div
-                className={`pointer-events-none transition-opacity duration-300 ${
-                  inStoryMode ? 'opacity-0' : 'opacity-100'
-                }`}
-              >
-                <svg
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                  className="hidden min-[1360px]:block absolute inset-0 z-10 h-full w-full"
-                >
-                  {renderConnectorLayer(BRAIN_REGIONS, highlightedId, prefersReduced, false)}
-                </svg>
-
-                <svg
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                  className="hidden xl:block min-[1360px]:hidden absolute inset-0 z-10 h-full w-full"
-                >
-                  {renderConnectorLayer(BRAIN_REGIONS, highlightedId, prefersReduced, true)}
-                </svg>
-
-                <div className={inStoryMode ? 'hidden' : 'hidden xl:contents pointer-events-auto'}>
-                  {BRAIN_REGIONS.map((region) => (
-                    <FloatingRegionButton
-                      key={region.id}
-                      region={region}
-                      isActive={activeRegion === region.id}
-                      isHovered={hoveredRegion === region.id}
-                      onHover={onHoverRegion}
-                      onSelect={onSelectRegion}
-                      className={`${desktopPanelPositions[region.id]} pointer-events-auto`}
-                      dataHeroPanel
-                    />
-                  ))}
-                </div>
-
-                {/* Low-Weight Waveform Telemetry Micro-Panel */}
-                <div
-                  data-hero-anim="waveform"
-                  aria-hidden="true"
-                  className="hidden min-[1360px]:flex neural-glass-panel absolute right-0 top-[27%] z-10 w-[138px] flex-col rounded-xl p-3 opacity-90"
-                >
-                  <svg viewBox="0 0 116 28" className="h-7 w-full">
-                    <path
-                      d="M0 15 H18 L24 9 L29 21 L36 4 L43 24 L49 11 L56 17 L64 6 L72 22 L79 13 L86 16 L94 11 L101 18 L116 15"
-                      fill="none"
-                      stroke="#67C3FF"
-                      strokeOpacity="0.82"
-                      strokeWidth="1.25"
-                    />
-                    {!prefersReduced && (
-                      <circle r="1.8" fill="#FFFFFF" fillOpacity="0.9">
-                        <animateMotion
-                          dur="3.2s"
-                          repeatCount="indefinite"
-                          path="M0 15 H18 L24 9 L29 21 L36 4 L43 24 L49 11 L56 17 L64 6 L72 22 L79 13 L86 16 L94 11 L101 18 L116 15"
-                        />
-                      </circle>
-                    )}
-                  </svg>
-                  <div className="mt-1.5 text-[11px] font-medium leading-tight text-[#DCE6F5]">
-                    A Mind
-                    <br />
-                    of Possibilities.
-                  </div>
-                  <div className="mt-2 h-[2px] w-full overflow-hidden rounded-full bg-white/[0.08]">
-                    <div className="h-full w-1/3 rounded-full bg-[#387BFF]" />
-                  </div>
-                </div>
+          {/* Static Region Selector Controls below the brain (hidden in story mode so grid centers cleanly) */}
+          {!inStoryMode && (
+            <div className="pointer-events-auto relative order-3 lg:order-none lg:col-start-6 lg:col-span-7 lg:self-end lg:pt-[520px]">
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:flex lg:flex-wrap lg:items-center lg:justify-center lg:gap-2">
+                {BRAIN_REGIONS.map((region) => (
+                  <RegionSelectorButton
+                    key={region.id}
+                    region={region}
+                    isActive={activeRegion === region.id}
+                    isHovered={hoveredRegion === region.id}
+                    onHover={onHoverRegion}
+                    onSelect={onSelectRegion}
+                    className="min-h-[48px] w-full lg:min-h-[40px] lg:w-auto"
+                    dataHeroPanel
+                  />
+                ))}
               </div>
             </div>
-
-            {/* Responsive Tap Region Controls (< XL breakpoints) */}
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 xl:hidden">
-              {BRAIN_REGIONS.map((region) => (
-                <FloatingRegionButton
-                  key={region.id}
-                  region={region}
-                  isActive={activeRegion === region.id}
-                  isHovered={hoveredRegion === region.id}
-                  onHover={onHoverRegion}
-                  onSelect={onSelectRegion}
-                  className="min-h-[54px] w-full"
-                />
-              ))}
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Interactive Manual Region Dossier Drawer (revealed when user clicks a region) */}

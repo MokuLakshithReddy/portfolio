@@ -2,6 +2,11 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { BRAIN_REGIONS, type BrainRegionId } from '../../data/brainRegions'
 import { REGION_INDEX } from './brainShaders'
+import {
+  buildTriangleParticleSurface,
+  disposeTriangleSurface,
+  type BuiltTriangleSurface,
+} from './triangleParticleSurface'
 
 export interface BrainNodePoint {
   x: number
@@ -31,13 +36,13 @@ export interface ProjectedBrainBlueprint {
 
 export interface BuiltNeuralBrain {
   rootGroup: THREE.Group
+  coreGroup: THREE.Group
   shellGroup: THREE.Group
+  triangleSurface: BuiltTriangleSurface
   pathwayLines: THREE.LineSegments
   neuronPoints: THREE.Points
   synapsePoints: THREE.Points
   signalPoints: THREE.Points
-  orbitalGroup: THREE.Group
-  ambientGroup: THREE.Group
   regionProxies: THREE.Mesh[]
   synapseNodes: BrainNodePoint[]
   synapseFlashArray: Float32Array
@@ -163,6 +168,10 @@ export function buildNeuralBrainFromParts(
   const rootGroup = new THREE.Group()
   rootGroup.name = 'NeuralBrainRoot'
 
+  const coreGroup = new THREE.Group()
+  coreGroup.name = 'Layer0_VolumetricCore'
+  coreGroup.scale.setScalar(0.955)
+
   const shellGroup = new THREE.Group()
   shellGroup.name = 'Layer1_CorticalStructure'
 
@@ -208,12 +217,23 @@ export function buildNeuralBrainFromParts(
     }
 
     geo.setAttribute('aRegionId', new THREE.BufferAttribute(regionAttr, 1))
+    const coreMesh = new THREE.Mesh(geo.clone())
+    coreMesh.name = `${part.name}_core`
+    coreMesh.renderOrder = 0
+    coreGroup.add(coreMesh)
+
     const shellMesh = new THREE.Mesh(geo)
     shellMesh.name = part.name
+    shellMesh.renderOrder = 1
     shellGroup.add(shellMesh)
   }
 
+  rootGroup.add(coreGroup)
   rootGroup.add(shellGroup)
+
+  // Layer 2B: Nously-inspired GPU-instanced geometric triangular particle surface
+  const triangleSurface = buildTriangleParticleSurface(parts, { isMobile })
+  rootGroup.add(triangleSurface.instancedMesh)
 
   const nodes = Array.from(occupied.values())
   const nodeCount = nodes.length
@@ -480,105 +500,6 @@ export function buildNeuralBrainFromParts(
   signalPoints.name = 'Layer5_ElectricalSignals'
   rootGroup.add(signalPoints)
 
-  // Layer 6A: Delicate tilted orbital ellipses framing the brain (matching reference visual)
-  const orbitalGroup = new THREE.Group()
-  orbitalGroup.name = 'Layer6_OrbitalField'
-  const orbitSpecs = [
-    { rx: 1.56, ry: 1.24, tiltX: 1.22, tiltZ: 0.14, opacity: 0.28 },
-    { rx: 1.72, ry: 1.38, tiltX: 1.36, tiltZ: -0.22, opacity: 0.18 },
-    { rx: 1.28, ry: 1.15, tiltX: 0.92, tiltZ: 0.35, opacity: 0.14 },
-  ]
-  for (const spec of orbitSpecs) {
-    const curve = new THREE.EllipseCurve(0, 0, spec.rx, spec.ry, 0, Math.PI * 2, false, 0)
-    const pts = curve.getPoints(96).map((pt) => new THREE.Vector3(pt.x, 0, pt.y))
-    const orbitGeo = new THREE.BufferGeometry().setFromPoints(pts)
-    const orbitMat = new THREE.LineBasicMaterial({
-      color: 0x56a5ff,
-      transparent: true,
-      opacity: spec.opacity,
-      depthWrite: false,
-    })
-    const ring = new THREE.LineLoop(orbitGeo, orbitMat)
-    ring.rotation.set(spec.tiltX, 0, spec.tiltZ)
-    orbitalGroup.add(ring)
-  }
-  rootGroup.add(orbitalGroup)
-
-  // Layer 6B: Subtle ambient atmospheric neural filaments (extremely restrained opacity)
-  const ambientGroup = new THREE.Group()
-  ambientGroup.name = 'Layer6_AmbientNetwork'
-  const ambientCount = isMobile ? 28 : 54
-  const ambPositions: number[] = []
-  const ambNodes: THREE.Vector3[] = []
-  for (let i = 0; i < ambientCount; i++) {
-    const theta = rng() * Math.PI * 2
-    const phi = Math.acos(2 * rng() - 1)
-    const rad = 1.65 + rng() * 1.4
-    ambNodes.push(
-      new THREE.Vector3(
-        rad * Math.sin(phi) * Math.cos(theta) * 1.2,
-        rad * Math.cos(phi) * 0.85,
-        rad * Math.sin(phi) * Math.sin(theta) * 0.95,
-      ),
-    )
-  }
-  for (let i = 0; i < ambNodes.length; i++) {
-    for (let j = i + 1; j < ambNodes.length; j++) {
-      if (ambNodes[i].distanceTo(ambNodes[j]) < 1.15) {
-        ambPositions.push(
-          ambNodes[i].x,
-          ambNodes[i].y,
-          ambNodes[i].z,
-          ambNodes[j].x,
-          ambNodes[j].y,
-          ambNodes[j].z,
-        )
-      }
-    }
-  }
-  const ambLineGeo = new THREE.BufferGeometry()
-  ambLineGeo.setAttribute('position', new THREE.Float32BufferAttribute(ambPositions, 3))
-  const ambLineMat = new THREE.LineBasicMaterial({
-    color: 0x387bff,
-    transparent: true,
-    opacity: 0.11,
-    depthWrite: false,
-  })
-  ambientGroup.add(new THREE.LineSegments(ambLineGeo, ambLineMat))
-
-  const ambPtsGeo = new THREE.BufferGeometry().setFromPoints(ambNodes)
-  const ambPtsMat = new THREE.PointsMaterial({
-    color: 0x67c3ff,
-    size: 0.032,
-    transparent: true,
-    opacity: 0.35,
-    depthWrite: false,
-  })
-  ambientGroup.add(new THREE.Points(ambPtsGeo, ambPtsMat))
-
-  // Layer 6C: Restrained outer floating particle dust mostly outside brain perimeter
-  const outerDustCount = isMobile ? 40 : 88
-  const dustPos = new Float32Array(outerDustCount * 3)
-  for (let i = 0; i < outerDustCount; i++) {
-    const theta = rng() * Math.PI * 2
-    const phi = Math.acos(2 * rng() - 1)
-    const r = 1.65 + rng() * 1.45
-    dustPos[i * 3] = r * Math.sin(phi) * Math.cos(theta) * 1.25
-    dustPos[i * 3 + 1] = r * Math.cos(phi) * 0.92
-    dustPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) * 1.1
-  }
-  const dustGeo = new THREE.BufferGeometry()
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3))
-  const dustMat = new THREE.PointsMaterial({
-    color: 0x9bd6ff,
-    size: 0.022,
-    transparent: true,
-    opacity: 0.28,
-    depthWrite: false,
-  })
-  ambientGroup.add(new THREE.Points(dustGeo, dustMat))
-  rootGroup.add(ambientGroup)
-
   // Raycast invisible spherical interaction proxies centered on the 5 portfolio brain regions
   const regionProxies: THREE.Mesh[] = []
   const proxyMat = new THREE.MeshBasicMaterial({
@@ -600,13 +521,13 @@ export function buildNeuralBrainFromParts(
 
   return {
     rootGroup,
+    coreGroup,
     shellGroup,
+    triangleSurface,
     pathwayLines,
     neuronPoints,
     synapsePoints,
     signalPoints,
-    orbitalGroup,
-    ambientGroup,
     regionProxies,
     synapseNodes,
     synapseFlashArray,
@@ -625,6 +546,7 @@ export function buildNeuralBrainFromParts(
 }
 
 export function disposeBuiltNeuralBrain(built: BuiltNeuralBrain): void {
+  disposeTriangleSurface(built.triangleSurface)
   built.rootGroup.traverse((obj) => {
     const anyObj = obj as THREE.Mesh
     if (anyObj.geometry) {

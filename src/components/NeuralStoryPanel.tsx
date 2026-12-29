@@ -17,6 +17,15 @@ export const NeuralStoryPanel: React.FC<NeuralStoryPanelProps> = ({
   const prefersReduced = useReducedMotion()
   const stage = SCROLL_STAGES.find((s) => s.id === activeStageId) ?? SCROLL_STAGES[0]
 
+  const phaseBanner =
+    stage.id === 'think'
+      ? 'PHASE 01 · THINK. BUILD. CREATE.'
+      : stage.id === 'build'
+        ? 'PHASE 02 · Ideas become systems.'
+        : stage.id === 'create' || stage.id === 'learn'
+          ? 'PHASE 03 · Different sides of one mind.'
+          : 'PHASE 04 · Every idea leaves a signal.'
+
   return (
     <div className="flex flex-col justify-center">
       {/* 5-Stage Progress Navigation Pills */}
@@ -69,6 +78,10 @@ export const NeuralStoryPanel: React.FC<NeuralStoryPanelProps> = ({
             <span className="font-mono-tech text-[10.5px] uppercase tracking-wider text-[#8D9BAE]">
               {stage.categoryLabel}
             </span>
+          </div>
+
+          <div className="mt-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#77869A]">
+            {phaseBanner}
           </div>
 
           <h2 className="mt-3.5 font-display text-[28px] font-bold leading-[1.12] tracking-[-0.025em] text-white sm:text-[34px]">

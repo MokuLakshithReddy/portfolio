@@ -17,15 +17,97 @@ export const REGION_COLORS = {
 }
 
 /**
+ * Layer 0 shader: volumetric dark-matter cortical occlusion core.
+ * Writes to the depth buffer (depthWrite: true) slightly inset inside the outer cortex
+ * so far-side axons and neurons are naturally occluded, creating genuine 3D volume,
+ * sculpted sulci shadows, and front-to-back anatomical depth separation.
+ */
+export function createCorticalCoreMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexColors: true,
+    transparent: false,
+    depthWrite: true,
+    depthTest: true,
+    side: THREE.FrontSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uFocusRegion: { value: -1 },
+      uReveal: { value: 1 },
+      uDissolve: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      attribute float aRegionId;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+      varying vec3 vLocalPos;
+      varying float vCurvature;
+      varying float vRegionId;
+
+      void main() {
+        vLocalPos = position;
+        vCurvature = color.r;
+        vRegionId = aRegionId;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vNormalView = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPosition.xyz);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uFocusRegion;
+      uniform float uReveal;
+      uniform float uDissolve;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+      varying vec3 vLocalPos;
+      varying float vCurvature;
+      varying float vRegionId;
+
+      void main() {
+        vec3 n = normalize(vNormalView);
+        vec3 v = normalize(vViewDir);
+
+        // Three-point studio lighting in view space for real 3D sculptural form
+        vec3 keyDir = normalize(vec3(-0.55, 0.72, 0.45));
+        vec3 fillDir = normalize(vec3(0.65, -0.25, 0.55));
+        float keyLight = max(dot(n, keyDir), 0.0);
+        float fillLight = max(dot(n, fillDir), 0.0);
+        float fresnel = pow(1.0 - max(dot(n, v), 0.0), 3.2);
+
+        // Sulci crevices stay near-black (#010206); gyri ridges catch subtle deep cobalt
+        float ridge = smoothstep(0.32, 0.85, vCurvature);
+        float isFocused = (uFocusRegion >= -0.5)
+          ? (1.0 - smoothstep(0.0, 0.5, abs(vRegionId - uFocusRegion)))
+          : 0.0;
+
+        vec3 sulcusCol = vec3(0.004, 0.008, 0.02);
+        vec3 gyrusCol = vec3(0.024, 0.062, 0.145);
+        vec3 col = mix(sulcusCol, gyrusCol, ridge * (0.45 + keyLight * 0.65));
+        col += vec3(0.015, 0.045, 0.11) * fillLight * ridge;
+        col += vec3(0.06, 0.18, 0.42) * fresnel * (0.55 + isFocused * 0.55);
+
+        float revealDist = length(vLocalPos - vec3(-0.35, 0.1, -0.5));
+        float revealMask = smoothstep(uReveal * 2.9, uReveal * 2.9 - 0.65, revealDist);
+        float dissolveFade = 1.0 - smoothstep(0.05, 0.68, uDissolve);
+        if (dissolveFade < 0.01) discard;
+
+        gl_FragColor = vec4(col * revealMask * dissolveFade, dissolveFade);
+      }
+    `,
+  })
+}
+
+/**
  * Layer 1 shader: translucent anatomical cortical shell highlighting real gyri ridges,
- * Fresnel rim contours, regional color gradients, and subtle hover illumination.
- * Kept whisper-subtle so axon pathways & neurons define the visual silhouette.
+ * 3D studio specular micro-sheen, Fresnel rim contours, and regional color gradients.
  */
 export function createCortexShellMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexColors: true,
     transparent: true,
     depthWrite: false,
+    depthTest: true,
     side: THREE.FrontSide,
     blending: THREE.AdditiveBlending,
     uniforms: {
@@ -35,6 +117,7 @@ export function createCortexShellMaterial(): THREE.ShaderMaterial {
       uCursorLocal: { value: new THREE.Vector3(0, 0, 0) },
       uScrollFactor: { value: 0 },
       uReveal: { value: 1 },
+      uDissolve: { value: 0 },
     },
     vertexShader: /* glsl */ `
       attribute float aRegionId;
@@ -60,6 +143,7 @@ export function createCortexShellMaterial(): THREE.ShaderMaterial {
       uniform float uFocusRegion;
       uniform vec3 uCursorLocal;
       uniform float uReveal;
+      uniform float uDissolve;
       varying vec3 vNormalView;
       varying vec3 vViewDir;
       varying vec3 vLocalPos;
@@ -89,13 +173,29 @@ export function createCortexShellMaterial(): THREE.ShaderMaterial {
       }
 
       void main() {
-        float fresnel = pow(1.0 - max(dot(normalize(vNormalView), normalize(vViewDir)), 0.0), 2.15);
-        float gyrus = smoothstep(0.40, 0.84, vCurvature);
+        vec3 n = normalize(vNormalView);
+        vec3 v = normalize(vViewDir);
+        float ndotv = max(dot(n, v), 0.0);
+        float fresnel = pow(1.0 - ndotv, 2.25);
 
-        float isFocused = (uFocusRegion >= -0.5)
-          ? (1.0 - smoothstep(0.0, 0.5, abs(vRegionId - uFocusRegion)))
+        // Key-light specular micro-sheen on outer cortical gyri
+        vec3 keyDir = normalize(vec3(-0.48, 0.75, 0.45));
+        vec3 halfVec = normalize(keyDir + v);
+        float spec = pow(max(dot(n, halfVec), 0.0), 28.0);
+        float gyrus = smoothstep(0.38, 0.84, vCurvature);
+
+        // Smooth organic 3D spatial focus falloff (eliminates hard polygon seams between lobes)
+        vec3 focusCenter = vec3(0.0, 0.0, 0.0);
+        if (uFocusRegion < 0.5) focusCenter = vec3(0.0, 0.05, -0.58);      // think (frontal)
+        else if (uFocusRegion < 1.5) focusCenter = vec3(-0.46, 0.12, 0.02); // build (left)
+        else if (uFocusRegion < 2.5) focusCenter = vec3(0.46, 0.14, 0.02);  // create (right)
+        else if (uFocusRegion < 3.5) focusCenter = vec3(0.0, 0.08, 0.58);   // learn (posterior)
+        else focusCenter = vec3(0.0, -0.45, 0.25);                          // experiment (cerebellum)
+
+        float spatialFocus = (uFocusRegion >= -0.5)
+          ? smoothstep(0.92, 0.16, length(vLocalPos - focusCenter))
           : 0.0;
-        float regionScale = (uFocusRegion < -0.5) ? 1.0 : mix(0.28, 1.85, isFocused);
+        float regionScale = (uFocusRegion < -0.5) ? 1.0 : mix(0.35, 1.38, spatialFocus);
 
         float cursorDist = length(vLocalPos - uCursorLocal);
         float cursorBoost = uHoverIntensity * smoothstep(0.95, 0.08, cursorDist);
@@ -105,10 +205,12 @@ export function createCortexShellMaterial(): THREE.ShaderMaterial {
         float revealDist = length(vLocalPos - vec3(-0.35, 0.1, -0.5));
         float revealMask = smoothstep(uReveal * 2.9, uReveal * 2.9 - 0.65, revealDist);
 
-        float alpha = (fresnel * 0.26 + gyrus * 0.075 + cursorBoost * 0.1) * regionScale * wave * revealMask;
-        alpha = clamp(alpha, 0.0, 0.48);
+        float dissolveFade = 1.0 - smoothstep(0.04, 0.65, uDissolve);
+        float alpha = (fresnel * 0.22 + gyrus * 0.052 + spec * 0.095 * gyrus + cursorBoost * 0.09) * regionScale * wave * revealMask * dissolveFade;
+        alpha = clamp(alpha, 0.0, 0.27);
 
-        gl_FragColor = vec4(col * (0.85 + gyrus * 0.65 + isFocused * 0.45 + cursorBoost * 0.4), alpha);
+        vec3 litCol = col * (0.78 + gyrus * 0.55 + spatialFocus * 0.35 + cursorBoost * 0.35) + vec3(0.75, 0.9, 1.0) * spec * 0.34 * gyrus;
+        gl_FragColor = vec4(litCol, alpha);
       }
     `,
   })
@@ -116,12 +218,13 @@ export function createCortexShellMaterial(): THREE.ShaderMaterial {
 
 /**
  * Layer 2 shader: dense interconnected neural axons & white-matter filaments.
- * Supports subtle traveling luminosity variation, region isolation, and pointer proximity activation.
+ * Supports view-depth attenuation, traveling luminosity variation, and region isolation.
  */
 export function createPathwayMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    depthTest: true,
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
@@ -130,6 +233,7 @@ export function createPathwayMaterial(): THREE.ShaderMaterial {
       uCursorLocal: { value: new THREE.Vector3(0, 0, 0) },
       uPulseWaveTime: { value: -10 },
       uReveal: { value: 1 },
+      uDissolve: { value: 0 },
     },
     vertexShader: /* glsl */ `
       attribute float aRegionId;
@@ -141,6 +245,7 @@ export function createPathwayMaterial(): THREE.ShaderMaterial {
       varying float vWarmth;
       varying float vProgress;
       varying vec3 vLocalPos;
+      varying float vDepthFade;
 
       void main() {
         vRegionId = aRegionId;
@@ -148,7 +253,10 @@ export function createPathwayMaterial(): THREE.ShaderMaterial {
         vWarmth = aWarmth;
         vProgress = aProgress;
         vLocalPos = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        // Subtle 3D perspective depth falloff from front surface to side horizon
+        vDepthFade = clamp(smoothstep(5.4, 2.2, -mvPosition.z), 0.35, 1.15);
+        gl_Position = projectionMatrix * mvPosition;
       }
     `,
     fragmentShader: /* glsl */ `
@@ -158,12 +266,14 @@ export function createPathwayMaterial(): THREE.ShaderMaterial {
       uniform vec3 uCursorLocal;
       uniform float uPulseWaveTime;
       uniform float uReveal;
+      uniform float uDissolve;
 
       varying float vRegionId;
       varying float vSeed;
       varying float vWarmth;
       varying float vProgress;
       varying vec3 vLocalPos;
+      varying float vDepthFade;
 
       void main() {
         vec3 iceBlue = vec3(0.45, 0.80, 1.0);
@@ -184,7 +294,7 @@ export function createPathwayMaterial(): THREE.ShaderMaterial {
         float isFocused = (uFocusRegion >= -0.5)
           ? (1.0 - smoothstep(0.0, 0.5, abs(vRegionId - uFocusRegion)))
           : 0.0;
-        float regionGain = (uFocusRegion < -0.5) ? 1.0 : mix(0.22, 1.9, isFocused);
+        float regionGain = (uFocusRegion < -0.5) ? 1.0 : mix(0.22, 1.95, isFocused);
 
         float cursorDist = length(vLocalPos - uCursorLocal);
         float cursorGain = uHoverIntensity * smoothstep(0.85, 0.08, cursorDist);
@@ -200,23 +310,25 @@ export function createPathwayMaterial(): THREE.ShaderMaterial {
         float revealDist = length(vLocalPos - vec3(-0.35, 0.1, -0.5));
         float revealMask = smoothstep(uReveal * 2.9, uReveal * 2.9 - 0.55, revealDist);
 
-        float intensity = (0.30 + stream * 0.45 + cursorGain * 0.8 + ringBoost) * regionGain * revealMask;
-        float alpha = clamp(intensity * 0.34, 0.0, 0.76);
+        float dissolveFade = 1.0 - smoothstep(0.08, 0.72, uDissolve);
+        float intensity = (0.32 + stream * 0.48 + cursorGain * 0.8 + ringBoost) * regionGain * revealMask * vDepthFade * dissolveFade;
+        float alpha = clamp(intensity * 0.38, 0.0, 0.82);
 
-        gl_FragColor = vec4(baseCol * (0.9 + stream * 0.55 + cursorGain * 0.55), alpha);
+        gl_FragColor = vec4(baseCol * (0.95 + stream * 0.55 + cursorGain * 0.55), alpha);
       }
     `,
   })
 }
 
 /**
- * Layer 3 & 4 shader: radial soft-glow neurons & high-intensity synaptic nodes.
- * Supports individual asynchronous firing phases, synaptic flash bursts, and DPR scaling.
+ * Layer 3 & 4 shader: radial soft-glow neurons & high-intensity synaptic nodes
+ * with optical cross-flare diffraction on active synaptic hubs.
  */
 export function createNeuronPointMaterial(baseSize: number, isSynapse: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    depthTest: true,
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
@@ -227,6 +339,7 @@ export function createNeuronPointMaterial(baseSize: number, isSynapse: boolean):
       uCursorLocal: { value: new THREE.Vector3(0, 0, 0) },
       uIsSynapse: { value: isSynapse ? 1.0 : 0.0 },
       uReveal: { value: 1 },
+      uDissolve: { value: 0 },
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -237,6 +350,7 @@ export function createNeuronPointMaterial(baseSize: number, isSynapse: boolean):
       uniform vec3 uCursorLocal;
       uniform float uIsSynapse;
       uniform float uReveal;
+      uniform float uDissolve;
 
       attribute float aRegionId;
       attribute float aPhase;
@@ -246,8 +360,10 @@ export function createNeuronPointMaterial(baseSize: number, isSynapse: boolean):
 
       varying float vAlpha;
       varying vec3 vColor;
+      varying float vIsSynapse;
 
       void main() {
+        vIsSynapse = uIsSynapse;
         vec3 iceBlue = vec3(0.68, 0.88, 1.0);
         vec3 electricBlue = vec3(0.24, 0.54, 1.0);
         vec3 violet = vec3(0.72, 0.52, 1.0);
@@ -264,7 +380,7 @@ export function createNeuronPointMaterial(baseSize: number, isSynapse: boolean):
         float isFocused = (uFocusRegion >= -0.5)
           ? (1.0 - smoothstep(0.0, 0.5, abs(aRegionId - uFocusRegion)))
           : 0.0;
-        float regionGain = (uFocusRegion < -0.5) ? 1.0 : mix(0.25, 1.8, isFocused);
+        float regionGain = (uFocusRegion < -0.5) ? 1.0 : mix(0.25, 1.85, isFocused);
 
         float cursorDist = length(position - uCursorLocal);
         float cursorGain = uHoverIntensity * smoothstep(0.78, 0.05, cursorDist);
@@ -273,28 +389,40 @@ export function createNeuronPointMaterial(baseSize: number, isSynapse: boolean):
         float revealMask = smoothstep(uReveal * 2.9, uReveal * 2.9 - 0.55, revealDist);
 
         float flashBoost = aFlash * 1.35;
-        float totalEnergy = (0.35 + pulse * 0.65 + cursorGain * 1.0 + flashBoost) * regionGain * revealMask;
-
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        float sz = uBaseSize * aScale * (0.75 + pulse * 0.45 + isFocused * 0.25 + flashBoost * 0.55) * uPixelRatio;
-        gl_PointSize = clamp(sz / max(-mvPos.z, 0.6), 1.2, uIsSynapse > 0.5 ? 24.0 : 11.5);
+        float depthFade = clamp(smoothstep(5.4, 2.2, -mvPos.z), 0.4, 1.15);
+        float dissolveFade = 1.0 - smoothstep(0.12, 0.82, uDissolve);
+        float totalEnergy = (0.38 + pulse * 0.68 + cursorGain * 1.05 + flashBoost) * regionGain * revealMask * depthFade * dissolveFade;
+
+        float sz = uBaseSize * aScale * (0.78 + pulse * 0.48 + isFocused * 0.25 + flashBoost * 0.55) * uPixelRatio;
+        gl_PointSize = clamp(sz / max(-mvPos.z, 0.6), 1.2, uIsSynapse > 0.5 ? 26.0 : 12.0);
         gl_Position = projectionMatrix * mvPos;
 
-        vAlpha = clamp(totalEnergy * (uIsSynapse > 0.5 ? 0.68 : 0.46), 0.0, 0.92);
-        vColor = mix(col, vec3(1.0), clamp(flashBoost * 0.45 + pulse * 0.18, 0.0, 0.65));
+        vAlpha = clamp(totalEnergy * (uIsSynapse > 0.5 ? 0.72 : 0.48), 0.0, 0.96);
+        vColor = mix(col, vec3(1.0), clamp(flashBoost * 0.48 + pulse * 0.22, 0.0, 0.7));
       }
     `,
     fragmentShader: /* glsl */ `
       varying float vAlpha;
       varying vec3 vColor;
+      varying float vIsSynapse;
 
       void main() {
-        float d = length(gl_PointCoord - vec2(0.5));
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float d = length(uv);
         if (d > 0.5) discard;
-        float core = exp(-d * d * 18.0);
+        float core = exp(-d * d * 20.0);
         float halo = smoothstep(0.5, 0.0, d);
-        float shape = core * 0.75 + pow(halo, 2.2) * 0.5;
-        gl_FragColor = vec4(vColor, shape * vAlpha);
+        float shape = core * 0.78 + pow(halo, 2.2) * 0.48;
+
+        // Subtle optical diffraction spike on synaptic convergence hubs
+        if (vIsSynapse > 0.5) {
+          float spikeX = exp(-abs(uv.y) * 26.0) * exp(-abs(uv.x) * 7.5);
+          float spikeY = exp(-abs(uv.x) * 26.0) * exp(-abs(uv.y) * 7.5);
+          shape += (spikeX + spikeY) * 0.24;
+        }
+
+        gl_FragColor = vec4(vColor, clamp(shape, 0.0, 1.0) * vAlpha);
       }
     `,
   })
@@ -308,6 +436,7 @@ export function createSignalPulseMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    depthTest: true,
     blending: THREE.AdditiveBlending,
     uniforms: {
       uPixelRatio: { value: 1 },
@@ -315,6 +444,7 @@ export function createSignalPulseMaterial(): THREE.ShaderMaterial {
       uHoverIntensity: { value: 0 },
       uCursorLocal: { value: new THREE.Vector3(0, 0, 0) },
       uReveal: { value: 1 },
+      uDissolve: { value: 0 },
     },
     vertexShader: /* glsl */ `
       uniform float uPixelRatio;
@@ -322,6 +452,7 @@ export function createSignalPulseMaterial(): THREE.ShaderMaterial {
       uniform float uHoverIntensity;
       uniform vec3 uCursorLocal;
       uniform float uReveal;
+      uniform float uDissolve;
 
       attribute float aRegionId;
       attribute float aTailFade;
@@ -350,12 +481,14 @@ export function createSignalPulseMaterial(): THREE.ShaderMaterial {
         float revealMask = smoothstep(uReveal * 2.9, uReveal * 2.9 - 0.5, revealDist);
 
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        float depthFade = clamp(smoothstep(5.4, 2.2, -mvPos.z), 0.45, 1.15);
         float size = (9.5 + aTailFade * 15.0) * (1.0 + uHoverIntensity * 0.25 + cursorGain * 0.35) * uPixelRatio;
         gl_PointSize = clamp(size / max(-mvPos.z, 0.6), 2.0, 28.0);
         gl_Position = projectionMatrix * mvPos;
 
-        vAlpha = clamp(aTailFade * (0.95 + cursorGain * 0.35) * regionGain * revealMask, 0.0, 1.0);
-        vColor = mix(col, vec3(1.0), aTailFade * 0.52);
+        float dissolveFade = 1.0 - smoothstep(0.12, 0.80, uDissolve);
+        vAlpha = clamp(aTailFade * (0.95 + cursorGain * 0.35) * regionGain * revealMask * depthFade * dissolveFade, 0.0, 1.0);
+        vColor = mix(col, vec3(1.0), aTailFade * 0.56);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -377,4 +510,3 @@ export function disposeBrainShaders(materials: THREE.ShaderMaterial[]): void {
     mat.dispose()
   }
 }
-
